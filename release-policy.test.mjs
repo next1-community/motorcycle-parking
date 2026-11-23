@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {isPreparationRoute,allowsRpc,preparationTitle} from './release-policy.mjs';
+const source=fs.readFileSync(new URL('./app.js',import.meta.url),'utf8');
+test('all unprovisioned modules use preparation routes',()=>{
+ for(const view of ['finance','vendors','renewals','rules','accounts']){
+  assert.ok(isPreparationRoute('#/home?view='+view));
+  assert.notEqual(preparationTitle('#/home?view='+view),'社區服務');
+ }
+ assert.equal(isPreparationRoute('#/home'),false);
+});
+test('only existing read-only RPCs are allowed',()=>{
+ for(const name of ['snapshot','history'])assert.equal(allowsRpc(name),true);
+ for(const name of ['admin','register','issue_registration_code','my_role','save_account','registration_info'])assert.equal(allowsRpc(name),false);
+});
+function renderer(hash,admin=true){
+ let s=source.replace(/^import .*;$/gm,'').replace("const {config} = await import('./config.js');","const config={url:'https://invalid.example',key:'fixture'};");
+ s=s.replaceAll('import.meta.url',JSON.stringify('https://example.test/app.js'));
+ s=s.slice(0,s.indexOf("window.addEventListener('resize',fitParkingMap)"));
+ s+='\nstate={is_admin:'+admin+',event:{phase:"registration"},registrations:[],lots:[]};session={};globalThis.result=homeView();';
+ const noop=()=>{},storage={getItem:()=>null,setItem:noop,removeItem:noop};
+ const context={location:{hash,pathname:'/'},document:{querySelector:()=>null,addEventListener:noop},window:{addEventListener:noop},localStorage:storage,sessionStorage:storage,setInterval:noop,setTimeout:noop,BroadcastChannel:class{postMessage(){}},URLSearchParams,URL,isPreparationRoute,preparationTitle,allowsRpc};
+ vm.runInNewContext(s,context);return context.result;
+}
+test('authorized unavailable pages render notices, not data widgets',()=>{
+ for(const view of ['finance','vendors','renewals','rules','accounts']){
+  const html=renderer('#/home?view='+view);
+  assert.match(html,/功能準備中/);assert.doesNotMatch(html,/id="(?:finance|vendors|rulesReader)"/);
+ }
+});
+test('unauthorized module route still requires login',()=>assert.match(renderer('#/home?view=finance',false),/loginForm/));
+test('home retains platform layout and calendar column',()=>{
+ const html=renderer('#/home');assert.match(html,/NEXT1 社區管理平台/);assert.match(html,/portal-layout/);assert.match(html,/community-calendar/);
+});
