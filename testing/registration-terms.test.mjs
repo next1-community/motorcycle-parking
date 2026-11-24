@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {renderTerms,TERMS_TEXT,TERMS_VERSION,termsChanged} from './registration-terms.mjs';
+const html=renderTerms(TERMS_TEXT,TERMS_VERSION);
+assert.equal((html.match(/class="terms-article"/g)||[]).length,9);
+assert.ok(html.includes('文件狀態：修訂草案'));
+assert.ok(!html.includes('rules.pdf'));
+assert.ok(renderTerms('<script>alert(1)</script>','x').includes('&lt;script&gt;'));
+const event={id:'test',rules_version:'old',rules_text:'old'};
+assert.equal(termsChanged(event,{...event,rules_version:'new'}),true);
+assert.equal(termsChanged(event,{...event,rules_text:'new'}),true);
+assert.equal(termsChanged(event,{...event,revision:99}),false);
+console.log('PASS: nine articles, source status, escaped text, changed-version consent reset');

@@ -137,3 +137,17 @@ body{font-family:Arial,"Microsoft JhengHei","PingFang TC",sans-serif}button,inpu
 .final-rank-columns :is(th,td){padding:7px 6px;white-space:nowrap}
 
 .view-display .draw-board nav.rank-pager{display:flex!important;position:static}
+
+/* Registration terms: readable source-faithful articles. */
+.registration-terms {margin:24px 0;border:1px solid #c5dcd6;border-radius:14px;background:#fff;overflow:hidden}
+.registration-terms summary {padding:18px 20px;font-weight:700;color:#145b50;background:#eef6f3;cursor:pointer}
+.registration-terms .terms-content {padding:20px;max-width:780px;margin:0 auto}
+.registration-terms .terms-source {padding-bottom:16px;color:#536964;border-bottom:1px solid #dfe8e4}
+.registration-terms .terms-source p {margin:4px 0;font-size:14px}
+.registration-terms .terms-source p:first-child {font-weight:700}
+.registration-terms .terms-version {overflow-wrap:anywhere;font-size:12px!important}
+.registration-terms .terms-article {padding:20px 0;border-bottom:1px solid #e5ece9}
+.registration-terms .terms-article:last-child {border-bottom:0;padding-bottom:0}
+.registration-terms .terms-article h3 {font-size:17px;line-height:1.5;margin:0 0 10px;color:#145b50}
+.registration-terms .terms-article p {font-size:16px;line-height:1.85;margin:8px 0;overflow-wrap:anywhere}
+@media(max-width:550px){.registration-terms .terms-content{padding:16px}.registration-terms summary{padding:16px}.registration-terms .terms-article{padding:16px 0}}
