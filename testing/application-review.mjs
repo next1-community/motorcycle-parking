@@ -51,7 +51,7 @@ export function mountApplication({state,rpc,redraw,notify}){
  on('applicationNext','click',()=>{draft={...draft,quantity:1,token:'',editing:false,consent:false,authorized:false};receipt=null;redraw();});
 }
 export function renderReviewCards(rows,phase){
- if(!rows.length)return '<p class="note">目前沒有待核對申請。</p>';
+ if(!rows.length)return '<p class="note">目前沒有符合此篩選條件的申請。</p>';
  return rows.map(a=>`<article class="application-review-card"><div class="split"><h3>${esc(a.household)} <small>／ ${a.quantity} 個名額</small></h3><span class="pill">${statuses[a.status]}</span></div>${a.conflict_count>1?'<p class="application-conflict">此戶有多筆申請，請核對所有權人授權；只能通過一筆。</p>':''}<dl><div><dt>申請人</dt><dd>${esc(a.applicant_name||'待補資料')}</dd></div><div><dt>聯絡電話</dt><dd>${esc(a.phone||'待補資料')}</dd></div><div><dt>申請身分</dt><dd>${relationNames[a.relationship]}</dd></div><div><dt>實際居住戶別</dt><dd>${esc(a.resident_household||'待補資料')}</dd></div><div><dt>所有權人授權</dt><dd>${a.relationship==='owner'?'所有權人本人':a.owner_consent?'申請人已聲明取得同意':'待確認'}</dd></div></dl>${a.review_note?`<p class="note">核對備註：${esc(a.review_note)}</p>`:''}${phase==='registration'&&['pending','approved'].includes(a.status)?`<form data-review="${a.id}"><label class="field">核對備註（未通過時必填）<textarea name="note" maxlength="1000" rows="2"></textarea></label><label class="consent"><input type="checkbox" name="verified"><span>已核對申請人身分、所有權人授權及本戶名額，確認符合本次規則。</span></label><div class="toolbar"><button class="primary" name="decision" value="approved" ${a.relationship==='legacy'||a.approved_elsewhere?'disabled':''}>核對通過</button><button name="decision" value="rejected">未通過</button></div><p role="status" data-review-message></p></form>`:''}</article>`).join('');
 }
 export async function mountReview({state,rpc,refresh}){
