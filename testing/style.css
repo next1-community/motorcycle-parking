@@ -161,3 +161,11 @@ body{font-family:Arial,"Microsoft JhengHei","PingFang TC",sans-serif}button,inpu
 .application-review-card dl{display:grid;gap:12px}.application-review-card dl div{display:grid;grid-template-columns:110px 1fr;gap:12px}.application-review-card dt{color:#60766f}.application-review-card dd{margin:0;overflow-wrap:anywhere}
 .application-review-card textarea{font:inherit;padding:10px;border:1px solid #bbcfc7;border-radius:8px;width:100%}.application-conflict{background:#fff1d6;color:#87500d;padding:12px;border-radius:8px}
 #applicationForm .field{margin:18px 0}#applicationMessage{color:#9a3827}.resident-application .success input{width:100%;font-size:14px}
+
+/* Resident registration introduction */
+.resident-application .resident-title{padding-bottom:16px;margin-bottom:20px}
+.resident-title .registration-guidance{margin-top:16px}
+.resident-title .registration-guidance p{margin:0;line-height:1.75;overflow-wrap:anywhere}
+.resident-title .registration-guidance .registration-guidance-lead{font-size:15px;font-weight:700;color:var(--ink,#193f46)}
+.resident-title .registration-guidance .registration-guidance-detail{margin-top:6px;font-size:13px;color:#526665}
+@media(max-width:550px){.resident-title .registration-guidance{margin-top:14px}.resident-title .registration-guidance .registration-guidance-lead{font-size:14px}.resident-application .resident-title{padding-bottom:14px;margin-bottom:18px}}
