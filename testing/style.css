@@ -151,3 +151,13 @@ body{font-family:Arial,"Microsoft JhengHei","PingFang TC",sans-serif}button,inpu
 .registration-terms .terms-article h3 {font-size:17px;line-height:1.5;margin:0 0 10px;color:#145b50}
 .registration-terms .terms-article p {font-size:16px;line-height:1.85;margin:8px 0;overflow-wrap:anywhere}
 @media(max-width:550px){.registration-terms .terms-content{padding:16px}.registration-terms summary{padding:16px}.registration-terms .terms-article{padding:16px 0}}
+
+.application-notice{background:#eaf3ff;color:#234b71;border-left:4px solid #337bc4;padding:16px;border-radius:8px;margin:20px 0}
+.application-lookup{margin:24px 0;padding:16px;border:1px solid #ccdcd6;border-radius:10px}
+.application-lookup summary{cursor:pointer;font-weight:700}.application-lookup .field{margin:16px 0}
+.application-declaration{display:block;margin-top:12px;font-weight:400;line-height:1.85}
+.application-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:18px}
+.application-review-card{padding:22px;border:1px solid #ccddd7;border-radius:14px;background:white}.application-review-card h3{margin:0}.application-review-card h3 small{font-size:14px;font-weight:400}
+.application-review-card dl{display:grid;gap:12px}.application-review-card dl div{display:grid;grid-template-columns:110px 1fr;gap:12px}.application-review-card dt{color:#60766f}.application-review-card dd{margin:0;overflow-wrap:anywhere}
+.application-review-card textarea{font:inherit;padding:10px;border:1px solid #bbcfc7;border-radius:8px;width:100%}.application-conflict{background:#fff1d6;color:#87500d;padding:12px;border-radius:8px}
+#applicationForm .field{margin:18px 0}#applicationMessage{color:#9a3827}.resident-application .success input{width:100%;font-size:14px}
