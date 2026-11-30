@@ -137,3 +137,56 @@ body{font-family:Arial,"Microsoft JhengHei","PingFang TC",sans-serif}button,inpu
 .final-rank-columns :is(th,td){padding:7px 6px;white-space:nowrap}
 
 .view-display .draw-board nav.rank-pager{display:flex!important;position:static}
+
+.registration-terms {margin:24px 0;border:1px solid #c5dcd6;border-radius:14px;background:#fff;overflow:hidden}
+.registration-terms summary {padding:18px 20px;font-weight:700;color:#145b50;background:#eef6f3;cursor:pointer}
+.registration-terms .terms-content {padding:20px;max-width:780px;margin:0 auto}
+.registration-terms .terms-source {padding-bottom:16px;color:#536964;border-bottom:1px solid #dfe8e4}
+.registration-terms .terms-source p {margin:4px 0;font-size:14px}
+.registration-terms .terms-source p:first-child {font-weight:700}
+.registration-terms .terms-version {overflow-wrap:anywhere;font-size:12px!important}
+.registration-terms .terms-article {padding:20px 0;border-bottom:1px solid #e5ece9}
+.registration-terms .terms-article:last-child {border-bottom:0;padding-bottom:0}
+.registration-terms .terms-article h3 {font-size:17px;line-height:1.5;margin:0 0 10px;color:#145b50}
+.registration-terms .terms-article p {font-size:16px;line-height:1.85;margin:8px 0;overflow-wrap:anywhere}
+@media(max-width:550px){.registration-terms .terms-content{padding:16px}.registration-terms summary{padding:16px}.registration-terms .terms-article{padding:16px 0}}
+
+.application-notice{background:#eaf3ff;color:#234b71;border-left:4px solid #337bc4;padding:16px;border-radius:8px;margin:20px 0}
+.application-lookup{margin:24px 0;padding:16px;border:1px solid #ccdcd6;border-radius:10px}
+.application-lookup summary{cursor:pointer;font-weight:700}.application-lookup .field{margin:16px 0}
+.application-declaration{display:block;margin-top:12px;font-weight:400;line-height:1.85}
+.application-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:18px}
+.application-review-card{padding:22px;border:1px solid #ccddd7;border-radius:14px;background:white}.application-review-card h3{margin:0}.application-review-card h3 small{font-size:14px;font-weight:400}
+.application-review-card dl{display:grid;gap:12px}.application-review-card dl div{display:grid;grid-template-columns:110px 1fr;gap:12px}.application-review-card dt{color:#60766f}.application-review-card dd{margin:0;overflow-wrap:anywhere}
+.application-review-card textarea{font:inherit;padding:10px;border:1px solid #bbcfc7;border-radius:8px;width:100%}.application-conflict{background:#fff1d6;color:#87500d;padding:12px;border-radius:8px}
+#applicationForm .field{margin:18px 0}#applicationMessage{color:#9a3827}.resident-application .success input{width:100%;font-size:14px}
+
+/* Resident registration introduction */
+.resident-application .resident-title{padding-bottom:16px;margin-bottom:20px}
+.resident-title .registration-guidance{margin-top:16px}
+.resident-title .registration-guidance p{margin:0;line-height:1.75;overflow-wrap:anywhere}
+.resident-title .registration-guidance .registration-guidance-lead{font-size:15px;font-weight:700;color:var(--ink,#193f46)}
+.resident-title .registration-guidance .registration-guidance-detail{margin-top:6px;font-size:13px;color:#526665}
+@media(max-width:550px){.resident-title .registration-guidance{margin-top:14px}.resident-title .registration-guidance .registration-guidance-lead{font-size:14px}.resident-application .resident-title{padding-bottom:14px;margin-bottom:18px}}
+
+/* Completion receipt: distinguish saved code from actions */
+.resident-application .receipt-code{margin-top:20px}
+.resident-application .receipt-code label{display:block;margin-bottom:8px;font-size:14px;font-weight:700}
+.resident-application .receipt-code input{display:block;box-sizing:border-box;margin:0;background:#f8faf9;border:1px solid #bdcec6;color:#294942;min-width:0}
+.resident-application .receipt-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.resident-application .receipt-actions button{margin:0;min-height:48px;padding:12px 20px;font-weight:700;border-radius:10px;cursor:pointer}
+.resident-application .receipt-actions .receipt-primary{background:#12675b;color:#fff;border:2px solid #12675b}
+.resident-application .receipt-actions .receipt-secondary{background:#fff;color:#12675b;border:2px solid #12675b}
+.resident-application .receipt-actions button:hover{filter:brightness(.94)}
+.resident-application .receipt-actions button:focus-visible{outline:3px solid #2378cf;outline-offset:3px}
+@media(max-width:550px){.resident-application .receipt-actions{flex-direction:column}.resident-application .receipt-actions button{width:100%}}
+
+/* Resident form actions: separate primary save and cancellation. */
+#applicationForm .application-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:24px}
+#applicationForm .application-actions button{width:100%;min-width:0;min-height:52px;margin:0;padding:14px 18px;border-radius:12px;font-size:16px;line-height:1.5;font-weight:700;white-space:normal}
+#applicationForm .application-actions button:only-child{grid-column:1/-1}
+#applicationForm .application-actions .primary{background:#176b5b;color:#fff;border:2px solid #176b5b}
+#applicationForm .application-actions .danger{background:#fff;color:#a83e2d;border:2px solid #bd5947}
+#applicationForm .application-actions button:focus-visible{outline:3px solid #2378cf;outline-offset:3px}
+#applicationForm .application-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:550px){#applicationForm .application-actions{grid-template-columns:1fr;gap:12px;margin-top:20px}}

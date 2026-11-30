@@ -1,0 +1,84 @@
+import {renderTerms} from './registration-terms.mjs?v=20261124';
+export const APPLICATION_DECLARATION='本人確認申請資料屬實。如經查證有未經所有權人同意而冒用戶別，或其他不實登記情事，將取消不實申請者本年度抽籤資格；遭冒用戶別之合法申請權益不受影響。';
+export const AUTHORIZATION='我已取得登記戶別所有權人同意，使用該戶本年度抽籤名額，並同意配合管理中心核對授權。';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const relationNames={owner:'該戶所有權人',tenant:'該戶承租人',borrower:'本社區其他住戶（借用名額）',legacy:'既有登記，待補資料'};
+const statuses={pending:'待經理核對',approved:'核對通過',rejected:'未通過',cancelled:'已取消'};
+let draft={household:'215-1F',quantity:1,relationship:'owner',resident:'215-1F',authorized:false,consent:false,token:'',editing:false},receipt=null,lastVersion=null;
+function options(hs,selected){return hs.map(h=>`<option value="${esc(h.id)}" ${h.id===selected?'selected':''}>${esc(h.id.replace('-', ' 號 '))}</option>`).join('');}
+export function validateApplication(d,hs){
+ const quota=hs.find(h=>h.id===d.household)?.quota;
+ if(!quota||d.quantity<1||d.quantity>quota)return '申請名額超過該戶上限';
+ if(!['owner','tenant','borrower'].includes(d.relationship))return '請選擇申請人身分';
+ if(d.relationship!=='owner'&&!d.authorized)return '請確認已取得所有權人同意';
+ if(d.relationship==='borrower'&&(!hs.some(h=>h.id===d.resident)||d.resident===d.household))return '請選擇與登記戶別不同的實際居住戶別';
+ if(!d.consent)return '請閱讀並勾選同意管理辦法及申請聲明';
+ return '';
+}
+export function renderApplication(state){
+ if(lastVersion!==state.event.rules_version){draft.consent=false;lastVersion=state.event.rules_version;}
+ const hs=state.households||[],quota=hs.find(h=>h.id===draft.household)?.quota||1;
+ return `<div class="resident-application"><section class="card"><div class="resident-title"><h1>${esc((state.event.title||'2027 年度機車位抽籤').replace('抽籤','登記申請'))}</h1><p>使用期間：2027 年 4 月 1 日至 2028 年 3 月 31 日</p><span class="pill">${state.event.phase==='registration'&&!state.event.intake_closed?'開放申請':state.event.registration_starts_at&&new Date(state.event.server_now||Date.now())<new Date(state.event.registration_starts_at)?'尚未開放':'申請已截止'}</span>${state.event.registration_starts_at?`<p>報名開始：${esc(new Date(state.event.registration_starts_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}))}（台灣時間）<br>報名截止：${state.event.registration_ends_at?esc(new Date(state.event.registration_ends_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})):'待公告'}</p>`:''}<div class="registration-guidance"><p class="registration-guidance-lead">送出後即完成登記，無須現場等候。</p><p class="registration-guidance-detail">如資料有需補充或確認之處，管理中心將另行聯繫。請留意登記截止前的戶別名單公告。</p></div></div><div class="application-notice">每戶依原有名額上限申請。同一人可使用自己戶別及經所有權人同意的其他戶別名額，請按戶別分別填寫；同戶請勿重複送件。</div>
+ ${receipt?`<div class="success" role="status"><h2>${esc(receipt.household)} · ${['pending','approved'].includes(receipt.status)?'已完成申請':receipt.status==='rejected'?'請洽管理中心確認':esc(statuses[receipt.status]||receipt.status)}</h2><p>${['pending','approved'].includes(receipt.status)?'已收到您的機車位登記申請，無須現場等候。如資料有需補充或確認之處，管理中心將另行聯繫。':''}</p><p>社區將於登記截止前公布已完成登記的戶別名單，請留意公告；如未列入您的戶別，請洽管理中心確認。</p><p>請保存修改碼，僅於需要修改或取消申請時使用。</p><div class="receipt-code"><label for="applicationReceiptCode">申請修改碼</label><input id="applicationReceiptCode" readonly aria-label="本次申請修改碼" value="${esc(draft.token)}"></div><div class="receipt-actions"><button class="receipt-primary" type="button" id="applicationCopy">複製修改碼</button><button class="receipt-secondary" type="button" id="applicationNext">申請其他戶別</button></div></div>`:''}
+ <details class="application-lookup"><summary>查詢、修改或取消已送出的申請</summary><label class="field">原申請戶別<select id="applicationLookupHousehold">${options(hs,draft.household)}</select></label><label class="field">原申請修改碼<input id="applicationLookupToken" autocomplete="off" placeholder="貼上申請完成時取得的修改碼"></label><button type="button" id="applicationLookup">查詢申請</button><p class="note">修改碼不必事先領取，首次送出後會顯示。遺失請洽管理中心核對，勿重複登記。</p></details>
+ <form id="applicationForm"><h2>${draft.editing?'修改申請':'填寫申請'}</h2><label class="field">登記戶別<select id="applicationHousehold" ${draft.editing?'disabled':''}>${options(hs,draft.household)}</select></label><label class="field">申請抽籤名額<select id="applicationQuantity">${Array.from({length:quota},(_,i)=>i+1).map(n=>`<option value="${n}" ${draft.quantity===n?'selected':''}>${n} 個名額</option>`).join('')}</select></label><label class="field">申請人與登記戶別的關係<select id="applicationRelationship">${Object.entries(relationNames).filter(([k])=>k!=='legacy').map(([k,v])=>`<option value="${k}" ${draft.relationship===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ ${draft.relationship==='borrower'?`<label class="field">申請人實際居住戶別<select id="applicationResident">${options(hs.filter(h=>h.id!==draft.household),draft.resident)}</select></label>`:''}
+ ${draft.relationship!=='owner'?`<label class="consent"><input type="checkbox" id="applicationAuthorized" ${draft.authorized?'checked':''}><span>${AUTHORIZATION}</span></label>`:''}
+ ${renderTerms(state.event.rules_text,state.event.rules_version)}
+ <label class="consent"><input type="checkbox" id="applicationConsent" ${draft.consent?'checked':''}><span>我已閱讀並同意《機車位抽籤、使用、繳費管理辦法》及下列申請聲明，確認所填資料正確。<span class="application-declaration">${APPLICATION_DECLARATION}</span></span></label>
+ <p class="note">戶別、申請身分及授權聲明供管理中心核對本次申請使用，不會顯示於公開抽籤畫面。修改後的資料將由管理中心確認。</p><div class="application-actions"><button type="submit" class="primary" id="applicationSubmit" ${state.event.phase!=='registration'||state.event.intake_closed?'disabled':''}>${draft.editing?'儲存申請修改':'送出登記申請 →'}</button>${draft.editing?'<button type="button" class="danger" id="applicationCancel">取消這筆申請</button>':''}</div><p id="applicationMessage" role="status"></p></form></section></div>`;
+}
+export function mountApplication({state,rpc,redraw,notify}){
+ const $=id=>document.getElementById(id),on=(id,type,fn)=>$(id)?.addEventListener(type,fn),hs=state.households||[];
+ const updateBorrower=()=>{if(draft.relationship==='borrower'&&draft.resident===draft.household)draft.resident=hs.find(h=>h.id!==draft.household)?.id||'';};
+ on('applicationHousehold','change',e=>{draft.household=e.target.value;draft.quantity=1;draft.authorized=false;draft.consent=false;draft.token='';updateBorrower();redraw();});
+ on('applicationQuantity','change',e=>{draft.quantity=Number(e.target.value);draft.consent=false;redraw();});
+ on('applicationRelationship','change',e=>{draft.relationship=e.target.value;draft.authorized=false;draft.consent=false;updateBorrower();redraw();});
+ on('applicationResident','change',e=>{draft.resident=e.target.value;draft.authorized=false;draft.consent=false;redraw();});
+ on('applicationAuthorized','change',e=>draft.authorized=e.target.checked);on('applicationConsent','change',e=>draft.consent=e.target.checked);
+ const submit=async quantity=>{
+  const button=$('applicationSubmit');button.disabled=true;
+  try{receipt=await rpc('application_submit',{p_event:state.event.id,p_household:draft.household,p_quantity:quantity,p_token:draft.token,p_relationship:draft.relationship,p_resident:draft.relationship==='borrower'?draft.resident:draft.household,p_owner_consent:draft.relationship==='owner'||draft.authorized,p_consent:draft.consent,p_version:state.event.rules_version});draft.editing=true;redraw();}
+  catch(e){$('applicationMessage').textContent=e.message;button.disabled=false;}
+ };
+ on('applicationForm','submit',e=>{e.preventDefault();const error=validateApplication(draft,hs);if(error){$('applicationMessage').textContent=error;return;}if(!draft.token)draft.token=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');submit(draft.quantity);});
+ on('applicationLookup','click',async()=>{try{const token=$('applicationLookupToken').value.trim();const a=await rpc('application_get',{p_event:state.event.id,p_household:$('applicationLookupHousehold').value,p_token:token});draft={household:a.household,quantity:a.quantity,relationship:a.relationship==='legacy'?'owner':a.relationship,resident:a.resident_household||a.household,authorized:false,consent:false,token,editing:true};receipt=a;redraw();notify(['pending','approved'].includes(a.status)?'已完成申請':a.status==='rejected'?'請洽管理中心確認':'已取消');}catch(e){notify(e.message);}});
+ on('applicationCancel','click',()=>{if(confirm('確定取消這筆申請？取消後將不列入本次抽籤。'))submit(0);});
+ on('applicationCopy','click',()=>navigator.clipboard.writeText(draft.token).then(()=>{document.getElementById('applicationCopy').textContent='✓ 修改碼已複製';notify('修改碼已複製');}).catch(()=>notify('請選取並複製修改碼')));
+ on('applicationNext','click',()=>{draft={...draft,quantity:1,token:'',editing:false,consent:false,authorized:false};receipt=null;redraw();});
+}
+export function renderReviewCards(rows,phase){
+ if(!rows.length)return '<p class="note">目前沒有符合此篩選條件的申請。</p>';
+ return rows.map(a=>`<article class="application-review-card"><div class="split"><h3>${esc(a.household)} <small>／ ${a.quantity} 個名額</small></h3><span class="pill">${statuses[a.status]}</span></div>${a.conflict_count>1?'<p class="application-conflict">此戶有多筆申請，請核對所有權人授權；只能通過一筆。</p>':''}<dl><div><dt>申請身分</dt><dd>${relationNames[a.relationship]}</dd></div><div><dt>實際居住戶別</dt><dd>${esc(a.resident_household||'待補資料')}</dd></div><div><dt>所有權人授權</dt><dd>${a.relationship==='owner'?'所有權人本人':a.owner_consent?'申請人已聲明取得同意':'待確認'}</dd></div></dl>${a.review_note?`<p class="note">核對備註：${esc(a.relationship==='legacy'?'既有登記，請申請人以原修改碼補齊身分與授權資料。':a.review_note)}</p>`:''}${phase==='registration'&&['pending','approved'].includes(a.status)?`<form data-review="${a.id}"><label class="field">核對備註（未通過時必填）<textarea name="note" maxlength="1000" rows="2"></textarea></label><label class="consent"><input type="checkbox" name="verified"><span>已核對申請人身分、所有權人授權及本戶名額，確認符合本次規則。</span></label><div class="toolbar"><button class="primary" name="decision" value="approved" ${a.relationship==='legacy'||a.approved_elsewhere?'disabled':''}>核對通過</button><button name="decision" value="rejected">未通過</button></div><p role="status" data-review-message></p></form>`:''}</article>`).join('');
+}
+export function announcementHouseholds(rows){return [...new Set(rows.filter(a=>['pending','approved'].includes(a.status)).map(a=>a.household))].sort((a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true}));}
+export async function mountReview({state,rpc,refresh,ask}){
+ const host=document.getElementById('applicationReview');if(!host)return;
+ host.innerHTML='<h2>住戶申請核對</h2><p>正在載入申請資料…</p>';
+ try{
+  const rows=await rpc('application_list',{p_event:state.event.id},true);if(!host.isConnected)return;
+  const intakeClosed=await rpc('application_intake',{p_event:state.event.id},true);
+  const announced=announcementHouseholds(rows);
+  const paint=filter=>{
+   const shown=rows.filter(a=>filter==='all'||a.status===filter);
+   host.innerHTML=`${state.event.phase==='registration'?`<section class="card" style="margin-bottom:20px"><h3>${intakeClosed?'已停止收件':'登記收件中'}</h3><p>停止收件後，住戶無法新增、修改或取消申請。請完成剩餘核對，再鎖定抽籤名單。</p><button type="button" id="toggleIntake" class="${intakeClosed?'':'primary'}">${intakeClosed?'重新開放收件':'停止收件，進行最後核對'}</button><p id="intakeMessage" role="status"></p></section>`:''}<details class="card" style="margin-bottom:20px"><summary>已完成登記戶別公告 · ${announced.length} 戶</summary><p>含已送出且尚待核對及已核對通過的戶別，同戶只列一次。此為登記收件名單，非最終抽籤資格名單。</p><div style="display:flex;flex-wrap:wrap;gap:10px">${announced.map(h=>`<span class="pill">${esc(h)}</span>`).join('')||'<p>目前尚無已完成登記戶別</p>'}</div><button type="button" id="exportAnnouncement" style="margin-top:16px">下載公告戶別名單</button></details><div class="split"><div><h2>住戶申請核對</h2><p class="note">待核對 ${rows.filter(a=>a.status==='pending').length} 筆 · 已通過 ${rows.filter(a=>a.status==='approved').length} 筆</p></div><label>顯示 <select id="reviewFilter"><option value="pending">待核對</option><option value="approved">已通過</option><option value="rejected">未通過</option><option value="all">全部申請</option></select></label></div><p class="note">同一人可申請不同戶別。僅核對通過的戶別列入抽籤；同戶多筆申請須逐筆處理。</p><div class="application-review-grid">${renderReviewCards(shown,state.event.phase)}</div>`;
+   const intakeButton=host.querySelector('#toggleIntake');
+   if(intakeButton)intakeButton.onclick=async()=>{
+    ask(intakeClosed?'重新開放收件':'停止收件，進行最後核對',intakeClosed?'重新開放後，住戶可以送出及修改申請。':'已送出申請會保留，您仍可繼續核對。停止收件後，住戶無法新增、修改或取消申請。',async()=>{
+    intakeButton.disabled=true;
+    try{await rpc('application_intake',{p_event:state.event.id,p_closed:!intakeClosed},true);await refresh();}
+    catch(error){host.querySelector('#intakeMessage').textContent=error.message;intakeButton.disabled=false;}
+    });
+   };
+   host.querySelector('#exportAnnouncement').onclick=()=>{const blob=new Blob(['\ufeff已完成登記戶別（非最終抽籤資格名單）\r\n'+announced.join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='已完成登記戶別公告.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+   host.querySelector('#reviewFilter').value=filter;host.querySelector('#reviewFilter').onchange=e=>paint(e.target.value);
+   host.querySelectorAll('[data-review]').forEach(form=>form.onsubmit=async e=>{
+    e.preventDefault();const a=rows.find(r=>r.id===form.dataset.review),decision=e.submitter.value,note=form.elements.note.value,verified=form.elements.verified.checked;
+    const msg=form.querySelector('[data-review-message]');if(decision==='approved'&&!verified){msg.textContent='請先完成身分、授權與名額核對';return;}if(decision==='rejected'&&!note.trim()){msg.textContent='請填寫未通過原因';return;}
+    form.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try{await rpc('application_review',{p_id:a.id,p_revision:a.revision,p_decision:decision,p_note:note,p_verified:verified},true);await refresh();}
+    catch(err){msg.textContent=err.message;form.querySelectorAll('button').forEach(b=>b.disabled=false);}
+   });
+  };paint('pending');
+ }catch(e){if(host.isConnected){host.innerHTML='<h2>住戶申請核對</h2><p role="alert"></p>';host.querySelector('p').textContent='無法載入核對資料：'+e.message;}}
+}
