@@ -9,12 +9,12 @@ test('only system administrators can open release history',()=>{
 test('denied roles never request release data',async()=>{
  for(const role of ['manager','committee','security',null]){
   const calls=[],content={setAttribute(){}};
-  await mountReleaseHistory({isConnected:true,querySelector:()=>content},async name=>{calls.push(name);return role;});
+  await mountReleaseHistory({isConnected:true,querySelector:selector=>selector==='[data-release-content]'?content:null},async name=>{calls.push(name);return role;});
   assert.deepEqual(calls,['my_role']);assert.match(content.textContent,/僅供系統管理員/);
  }
 });
 test('server authorization rejection is shown even when client role is admin',async()=>{
  const content={setAttribute(){}};
- await mountReleaseHistory({isConnected:true,querySelector:()=>content},async name=>{if(name==='my_role')return 'system_admin';throw Error('權限已撤銷');});
+ await mountReleaseHistory({isConnected:true,querySelector:selector=>selector==='[data-release-content]'?content:null},async name=>{if(name==='my_role')return 'system_admin';throw Error('權限已撤銷');});
  assert.equal(content.textContent,'權限已撤銷');
 });
