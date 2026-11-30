@@ -81,7 +81,7 @@ for(const type of ['pointerdown','keydown','input','wheel','click'])window.addEv
 for(const type of ['focus','pageshow','hashchange'])window.addEventListener(type,idleExpired);
 document.addEventListener('visibilitychange',idleExpired);
 let roleSession=null, roleLabel='';
-const roleNames={system_admin:'系統管理員',manager:'社區經理',security:'社區保全',committee:'社區委員'};
+const roleNames={system_admin:'系統管理人員',manager:'社區經理',security:'社區保全',committee:'社區委員'};
 function updateIdleClock(){
  if(idleExpired() || !session || !isOperator())return;
  const button=document.getElementById('logout');
@@ -467,4 +467,5 @@ if(m.state.event.phase==='completed' && Number.isInteger(m.rankPage))rankPage=Ma
 window.addEventListener('resize',fitParkingMap);window.addEventListener('storage',e=>{if(e.key===demoKey&&mode==='demo')load();});window.addEventListener('hashchange',()=>{receipt=null;draw();load();});setInterval(()=>{if(route()==='admin'){channel.postMessage({type:'ping'});if(session&&state?.is_admin&&privatePlan)channel.postMessage({type:'private-plan',plan:privatePlan});const h=$('#displayHealth');if(h&&displayConnected)h.textContent=Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面未回應，請先檢查';}},1500);setInterval(()=>{if(mode==='cloud'&&route()==='display')load();},12000);if(route()==='display'){session=null;if(testing)channel.postMessage({type:'request'});}draw();load();
 
 setInterval(()=>{if(route()==='display'&&privatePlan&&Date.now()-privatePlanSeen>10000){clearPrivatePlan();draw();}},3000);
+
 
