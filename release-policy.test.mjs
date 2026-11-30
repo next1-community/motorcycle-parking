@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {isPreparationRoute,allowsRpc,preparationTitle} from './release-policy.mjs';
 const source=fs.readFileSync(new URL('./app.js',import.meta.url),'utf8');
 test('all unprovisioned modules use preparation routes',()=>{
- for(const view of ['finance','vendors','renewals','rules','accounts']){
+ for(const view of ['finance','vendors','renewals','accounts']){
   assert.ok(isPreparationRoute('#/home?view='+view));
   assert.notEqual(preparationTitle('#/home?view='+view),'社區服務');
  }
@@ -25,7 +25,7 @@ function renderer(hash,admin=true){
  vm.runInNewContext(s,context);return context.result;
 }
 test('authorized unavailable pages render notices, not data widgets',()=>{
- for(const view of ['finance','vendors','renewals','rules','accounts']){
+ for(const view of ['finance','vendors','renewals','accounts']){
   const html=renderer('#/home?view='+view);
   assert.match(html,/功能準備中/);assert.doesNotMatch(html,/id="(?:finance|vendors|rulesReader)"/);
  }
@@ -34,3 +34,5 @@ test('unauthorized module route still requires login',()=>assert.match(renderer(
 test('home retains platform layout and calendar column',()=>{
  const html=renderer('#/home');assert.match(html,/NEXT1 社區管理平台/);assert.match(html,/portal-layout/);assert.match(html,/community-calendar/);
 });
+
+test('provisioned regulations still require login',()=>{assert.match(renderer('#/home?view=rules',false),/loginForm/);assert.match(renderer('#/home?view=rules'),/rulesReader/);});

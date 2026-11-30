@@ -1,5 +1,6 @@
+import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261130-private1';
 import {revokeSession} from './session-logout.mjs?v=20261130-security1';
-import {isPreparationRoute, allowsRpc, preparationTitle} from './release-policy.mjs?v=20261123';
+import {isPreparationRoute, allowsRpc, preparationTitle} from './release-policy.mjs?v=private-20261123';
 import {showVendors} from './vendors.js?v=portal-1';
 import {showFinance} from './finance.js?v=portal-1';
 import {mountAccounts} from './accounts.js?v=account-form-4';
@@ -10,7 +11,7 @@ import {renderRegistrationBoard} from './roster.mjs?v=admin-design-2';
 import {filterArchive,demoArchive,renderHistory} from './history.mjs?v=20261107-admin-1';
 const testing = location.pathname.replace(/\/$/, '').endsWith('/testing');
 const {config} = await import('./config.js');
-import {renderMap} from './map.mjs?v=20261107-fit-map';
+import {renderMap} from './private-map.mjs?v=20261130-private1';
 import {households,demoSeed,demoAction,available,rules,VERSION} from './engine.mjs';
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const phaseName={registration:'開放登記',locked:'名單已鎖定',drawn:'抽籤完成',selecting:'依序選位',completed:'選位完成'};
@@ -22,6 +23,22 @@ let refreshPromise=null,mapResizeObserver=null,logoutPromise=null;
 let adminSection='current',historyData=null,historyYear='',historyHousehold='',historySpot='',historyLoading=false,historyError='',historyRequest=0;
 let displayConnected=false,lastAck=0,polling=false,formState={building:'215',household:'215-1F',quantity:1,token:'',consent:false},drawer='registrations';
 const channel=new BroadcastChannel(prefix+'-test-screen-v1');
+let privatePlan=null,privatePlanUrl='',privatePlanRequest=null,privateGeneration=0,privatePlanSeen=0;
+function clearPrivatePlan(){privateGeneration++;privatePlan=null;if(privatePlanUrl)URL.revokeObjectURL(privatePlanUrl);privatePlanUrl='';privatePlanRequest=null;}
+async function loadPrivatePlan(){
+ if(privatePlan)return privatePlan;
+ if(privatePlanRequest)return privatePlanRequest;
+ const generation=privateGeneration;
+ privatePlanRequest=(async()=>{
+  await ensureSession();if(!session?.access_token)throw Error('請登入後查看平面圖');
+  const [data,blob]=await Promise.all([fetchPrivateAsset(config,session.access_token,'parking-layout.json'),fetchPrivateAsset(config,session.access_token,'parking-plan.jpg')]);
+  if(generation!==privateGeneration||!session)throw Error('登入狀態已變更');
+  privatePlan=validatePlan(data);privatePlanUrl=URL.createObjectURL(blob);
+  if(route()!=='display')channel.postMessage({type:'private-plan',plan:privatePlan});
+  return privatePlan;
+ })().finally(()=>{if(generation===privateGeneration)privatePlanRequest=null;});
+ return privatePlanRequest;
+}
 const route=()=>location.hash.replace('#/','').split('?')[0]||'home';
 const preparation=true;
 // Keep operator inactivity independent of background polling and projection.
@@ -41,13 +58,13 @@ async function logoutSession(expired=false){
    // Finish a token refresh before revocation so it cannot recreate the session.
    if(refreshPromise)await refreshPromise;
    await revokeSession(config,session);
-   clearHistory();session=null;state=null;roleSession=null;roleLabel='';
+   clearPrivatePlan();channel.postMessage({type:'clear-private-plan'});clearHistory();session=null;state=null;roleSession=null;roleLabel='';
    sessionStorage.removeItem(authKey);sessionStorage.removeItem(idleKey);
    logoutPromise=null;await load();
    if(expired)toast('已閒置 15 分鐘，已登出，請重新登入。');
   }catch(error){
    if(expired){
-    clearHistory();session=null;state=null;sessionStorage.removeItem(authKey);sessionStorage.removeItem(idleKey);draw();
+    clearPrivatePlan();channel.postMessage({type:'clear-private-plan'});clearHistory();session=null;state=null;sessionStorage.removeItem(authKey);sessionStorage.removeItem(idleKey);draw();
     toast('已鎖定本機畫面，但伺服器登出未完成。請恢復網路後重新登入並登出。');
    }else toast(error.message||'尚未完成安全登出，請重試。');
   }finally{logoutPromise=null;}
@@ -118,7 +135,7 @@ function phaseFlow(){
  const current=steps.findIndex(([key])=>key===state.event.phase);
  return `<section class="admin-progress" aria-label="抽籤作業進度"><div class="progress-title"><strong>抽籤作業進度</strong><small>第 ${current+1} 步，共 5 步</small></div><ol>${steps.map(([key,label],i)=>`<li class="${i<current?'done':i===current?'active':'future'}" ${i===current?'aria-current="step"':''}><i>${i<current?'✓':i+1}</i><b>${label}</b>${i===current?'<small>目前階段</small>':''}</li>`).join('')}</ol>${action?`<div class="flow-action">${state.event.phase==='locked'&&!state.lots.length?'<button data-action="reopen">重新開放登記</button>':''}<span>下一步：${steps[current+1][1]}</span><button class="primary" data-action="${action[0]}">${action[1]} →</button></div>`:''}</section>`;
 }
-function rulesBox(){return `<div class="rulesbox"><details><summary>閱讀管理辦法與抽籤規則</summary><pre>${esc(state.event.rules_text)}</pre><a href="rules.pdf" target="_blank" rel="noopener">開啟完整原管理辦法 PDF ↗</a></details></div>`;}
+function rulesBox(){return `<div class="rulesbox"><details><summary>閱讀管理辦法與抽籤規則</summary><pre>${esc(state.event.rules_text)}</pre></details></div>`;}
 function registerView(){const buildings=[...new Set(households.map(h=>h.id.replace(/-\d+F$/,'')))],hs=households.filter(h=>h.id.replace(/-\d+F$/,'')===formState.building),quota=households.find(h=>h.id===formState.household)?.quota||1;return `<div class="resident-application"><section class="card"><div class="resident-title"><h1>2027 年度機車位登記申請</h1><p>使用期間：2027 年 4 月 1 日至 2028 年 3 月 31 日</p><span class="pill">${state.event.phase==='registration'?'開放登記':'登記已截止'}</span></div><p class="muted">請選擇戶別及申請名額，閱讀管理辦法後送出。</p>${receipt?`<div class="success"><h3>${esc(receipt.household)} 登記完成</h3><p>本次申請 <b>${receipt.quantity}</b> 個名額。<br>請保存修改碼，修改或取消時需使用。</p><code>${esc(receipt.token)}</code><button class="small" id="copyToken">複製修改碼</button></div>`:''}<form id="registerForm"><div class="form-row"><label class="field">門牌<select id="building">${buildings.map(b=>`<option ${b===formState.building?'selected':''} value="${b}">${b} 號</option>`).join('')}</select></label><label class="field">樓層<select id="household">${hs.map(h=>`<option ${h.id===formState.household?'selected':''} value="${h.id}">${h.id.match(/-(\d+F)$/)[1]}</option>`).join('')}</select></label></div><label class="field">申請抽籤名額<select id="quantity">${Array.from({length:quota},(_,i)=>i+1).map(n=>`<option ${n===formState.quantity?'selected':''} value="${n}">${n} 個名額${n===2?'（各自抽出選位順位）':''}</option>`).join('')}</select></label><label class="field">戶別驗證碼／原修改碼<input id="modifyToken" value="${esc(formState.token)}" placeholder="首次登記請輸入管理中心個別核發的驗證碼" autocomplete="off" spellcheck="false"></label><p class="note">首次登記請先向管理中心確認戶別並領取驗證碼。登記後沿用為修改碼，請勿轉交他人。</p><details style="margin:16px 0"><summary>修改／取消原登記</summary><button id="cancelReg" type="button" class="small danger">取消本戶年度登記</button><p class="note">同戶不能重複增加名額。修改原登記需使用原修改碼。</p></details>${rulesBox()}<label class="consent"><input type="checkbox" id="consent" ${formState.consent?'checked':''}><span>我已閱讀並同意本次適用的完整管理辦法及 2027 年度規則，確認戶別與申請數量正確。</span></label><button class="primary wide" type="submit" ${state.event.phase!=='registration'||busy?'disabled':''}>${busy?'正在保存…':state.event.phase==='registration'?'確認並送出登記 →':'登記已截止'}</button><p class="note">系統將保留本次登記及管理辦法同意紀錄。登記完成後請妥善保存修改碼。</p></form></section></div>`;}
 let rankPage = 0;
 function showRankPage(page) {
@@ -144,7 +161,7 @@ function table(type='lots'){
 }
 function annualLookup(){const query=lookQuery.trim().toUpperCase(),hs=[...new Set([...state.registrations.map(r=>r.household),...state.lots.map(l=>l.household)])].filter(h=>h.toUpperCase().includes(query));return `<section id="annualLookup" class="card annual-lookup" style="margin-top:23px"><h2>戶別登記與選位查詢</h2><form id="annualLookupForm" class="toolbar lookup-search"><label for="lookup">本年度戶別</label><input id="lookup" value="${esc(lookQuery)}" placeholder="輸入戶別，例如 225-8F" aria-label="本年度戶別查詢"><button class="primary" type="submit">查詢</button><button id="clearAnnualLookup" type="button">清除</button></form>${!query?'<p class="muted">輸入戶別，查詢申請名額、抽籤順位及選位結果。</p>':hs.map(h=>{const r=state.registrations.find(r=>r.household===h),lots=state.lots.filter(l=>l.household===h);return `<div class="result-card"><div class="split"><h3>${esc(h)}</h3><span class="pill">${r?.quantity||lots.length} 個名額</span></div>${lots.length?lots.map(l=>`<p>名額 ${l.slot}　／　第 ${l.rank} 順位　／　<b>${l.spot?l.spot+' 號車位':lotStatus(l)}</b></p>`).join(''):'<p class="muted">已完成登記，尚未抽出順位。</p>'}</div>`;}).join('')||'<p class="empty">找不到符合的戶別</p>'}</section>`;}
 
-function mapHTML(interactive=false){return renderMap(state,{interactive,mapStyle,zoom:mapZoom});}
+function mapHTML(interactive=false){return renderMap(state,{interactive,mapStyle,zoom:mapZoom,plan:privatePlan,originalUrl:privatePlanUrl});}
 function current(){return state.lots.find(l=>l.rank===state.event.current_rank);}
 function nextList(showSlot = true, limit = 3){return `<ul class="nextlist">${state.lots.filter(l=>l.rank>state.event.current_rank).slice(0,limit).map(l=>`<li><small>${String(l.rank).padStart(2,'0')} 順位</small><b>${l.household}</b>${showSlot ? `<small>名額 ${l.slot}</small>` : ''}</li>`).join('')||'<li>已是最後一位</li>'}</ul>`;}
 function lotStatus(lot){return lot?.status==='waitlisted'?'備取 '+lot.waitlist_rank+' 號':statusName[lot?.status];}
@@ -282,11 +299,12 @@ function bindArchivePlan(panel) {
     body.dataset.loaded='loading';
     body.textContent='正在讀取 2026 年度選位結果…';
     try {
+      await loadPrivatePlan();
       const data=await rpc('history',{p_year:2026,p_household:'',p_spot:null},true);
       const records=new Map(data.rows.map(row=>[row.spot,row]));
       if(records.size!==62)throw Error('資料未齊');
       const staging=document.createElement('div');
-      staging.innerHTML=renderMap({event:{},lots:data.rows.filter(r=>r.household)});
+      staging.innerHTML=renderMap({event:{},lots:data.rows.filter(r=>r.household)},{plan:privatePlan,originalUrl:privatePlanUrl});
       const diagram=staging.querySelector('.parking-diagram');
       diagram.style.cssText='width:100%;min-width:0;--map-number-size:clamp(9px,1.2vw,17px)';
       const describe=n=>n<=2?'不開放':(n===3?'指定使用 · ':'')+(records.get(n).household||'未登載戶別');
@@ -335,7 +353,8 @@ function showRegistrationQr() {
   }, {once:true});
   dialog.showModal();
 }
-function bind(){const finance=document.querySelector('#finance');
+function bind(){if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+ const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
   if(entry)(preparation?Promise.resolve('system_admin'):rpc('my_role',{},true)).then(role=>{
     const links = ['manager','committee','system_admin'].includes(role)
@@ -441,8 +460,10 @@ function issueRegistrationCode(){
  }catch(error){$('#issueCodeStatus').textContent=error.message;}finally{button.disabled=false;}};
 }
 async function submitRegister(quantity){if(busy)return;if(!healthy)return toast('請先恢復資料連線');if(mode!=='demo'&&!formState.token)return toast('請輸入管理中心核發的本戶驗證碼或原修改碼');const token=formState.token||randomToken(),household=formState.household;busy=true;try{if(mode==='demo'){if(state.event.phase!=='registration')throw Error('登記已截止');const quota=households.find(h=>h.id===household)?.quota;if(!quota||quantity>quota)throw Error('超過本戶可申請名額');const tokens=JSON.parse(localStorage.getItem('next1-demo-tokens')||'{}'),r=state.registrations.find(r=>r.household===household);if(r&&tokens[household]!==token)throw Error('此戶已有登記，請使用原修改碼，或洽管理中心協助');if(quantity===0){if(!r)throw Error('查無登記');state.registrations=state.registrations.filter(r=>r!==r);}else{if(r)r.quantity=quantity;else state.registrations.push({household,quantity,sample:false,registered_at:new Date().toISOString()});tokens[household]=token;}localStorage.setItem('next1-demo-tokens',JSON.stringify(tokens));state.event.revision++;saveDemo(state);accept(state);}else accept(await rpc('register',{p_household:household,p_quantity:quantity,p_token:token,p_consent:formState.consent,p_version:state.event.rules_version},false));if(quantity){receipt={household,quantity,token};formState.token=token;}else receipt=null;toast(quantity?'年度登記已保存':'年度登記已取消');}catch(e){toast(e.message);}finally{busy=false;draw();}}
-channel.onmessage=e=>{const m=e.data;if(testing&&m.type==='request'&&route()==='admin'&&state?.is_admin)broadcastDisplay(state);if(m.type==='ping'&&route()==='display')channel.postMessage({type:'ack'});if(m.type==='ack'){displayConnected=true;lastAck=Date.now();}if(m.type==='state'&&route()==='display'){if(m.mode!==mode||!state||m.state.event.revision>=state.event.revision){if (state?.event.phase === 'locked' && m.state.event.phase === 'drawn') {
+channel.onmessage=e=>{const m=e.data;if(route()==='display'&&m.type==='private-plan'){try{privatePlan=validatePlan(m.plan);privatePlanSeen=Date.now();draw();}catch{clearPrivatePlan();}return;}if(route()==='display'&&m.type==='clear-private-plan'){clearPrivatePlan();draw();return;}if(testing&&m.type==='request'&&route()==='admin'&&state?.is_admin)broadcastDisplay(state);if(m.type==='ping'&&route()==='display')channel.postMessage({type:'ack'});if(m.type==='ack'){displayConnected=true;lastAck=Date.now();}if(m.type==='state'&&route()==='display'){if(m.mode!==mode||!state||m.state.event.revision>=state.event.revision){if (state?.event.phase === 'locked' && m.state.event.phase === 'drawn') {
  startReveal(m.state.lots, draw);
 }
 if(m.state.event.phase==='completed' && Number.isInteger(m.rankPage))rankPage=Math.max(0,m.rankPage);mode=m.mode;editingRank=m.editingRank ?? null;state=m.state;healthy=true;draw();}channel.postMessage({type:'ack'});}};
-window.addEventListener('resize',fitParkingMap);window.addEventListener('storage',e=>{if(e.key===demoKey&&mode==='demo')load();});window.addEventListener('hashchange',()=>{receipt=null;draw();load();});setInterval(()=>{if(route()==='admin'){channel.postMessage({type:'ping'});const h=$('#displayHealth');if(h&&displayConnected)h.textContent=Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面未回應，請先檢查';}},1500);setInterval(()=>{if(mode==='cloud'&&route()==='display')load();},12000);if(route()==='display'){session=null;if(testing)channel.postMessage({type:'request'});}draw();load();
+window.addEventListener('resize',fitParkingMap);window.addEventListener('storage',e=>{if(e.key===demoKey&&mode==='demo')load();});window.addEventListener('hashchange',()=>{receipt=null;draw();load();});setInterval(()=>{if(route()==='admin'){channel.postMessage({type:'ping'});if(session&&state?.is_admin&&privatePlan)channel.postMessage({type:'private-plan',plan:privatePlan});const h=$('#displayHealth');if(h&&displayConnected)h.textContent=Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面未回應，請先檢查';}},1500);setInterval(()=>{if(mode==='cloud'&&route()==='display')load();},12000);if(route()==='display'){session=null;if(testing)channel.postMessage({type:'request'});}draw();load();
+
+setInterval(()=>{if(route()==='display'&&privatePlan&&Date.now()-privatePlanSeen>10000){clearPrivatePlan();draw();}},3000);
