@@ -181,3 +181,13 @@ body{font-family:Arial,"Microsoft JhengHei","PingFang TC",sans-serif}button,inpu
 .resident-application .receipt-actions button:hover{filter:brightness(.94)}
 .resident-application .receipt-actions button:focus-visible{outline:3px solid #2378cf;outline-offset:3px}
 @media(max-width:550px){.resident-application .receipt-actions{flex-direction:column}.resident-application .receipt-actions button{width:100%}}
+
+/* Resident form actions: separate primary save and cancellation. */
+#applicationForm .application-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:24px}
+#applicationForm .application-actions button{width:100%;min-width:0;min-height:52px;margin:0;padding:14px 18px;border-radius:12px;font-size:16px;line-height:1.5;font-weight:700;white-space:normal}
+#applicationForm .application-actions button:only-child{grid-column:1/-1}
+#applicationForm .application-actions .primary{background:#176b5b;color:#fff;border:2px solid #176b5b}
+#applicationForm .application-actions .danger{background:#fff;color:#a83e2d;border:2px solid #bd5947}
+#applicationForm .application-actions button:focus-visible{outline:3px solid #2378cf;outline-offset:3px}
+#applicationForm .application-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:550px){#applicationForm .application-actions{grid-template-columns:1fr;gap:12px;margin-top:20px}}

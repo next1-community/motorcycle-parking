@@ -26,7 +26,7 @@ export function renderApplication(state){
  ${draft.relationship!=='owner'?`<label class="consent"><input type="checkbox" id="applicationAuthorized" ${draft.authorized?'checked':''}><span>${AUTHORIZATION}</span></label>`:''}
  ${renderTerms(state.event.rules_text,state.event.rules_version)}
  <label class="consent"><input type="checkbox" id="applicationConsent" ${draft.consent?'checked':''}><span>我已閱讀並同意《機車位抽籤、使用、繳費管理辦法》及下列申請聲明，確認所填資料正確。<span class="application-declaration">${APPLICATION_DECLARATION}</span></span></label>
- <p class="note">戶別、申請身分及授權聲明供管理中心核對本次申請使用，不會顯示於公開抽籤畫面。修改後的資料將由管理中心確認。</p><button class="primary wide" id="applicationSubmit" ${state.event.phase!=='registration'||state.event.intake_closed?'disabled':''}>${draft.editing?'儲存申請修改':'送出登記申請 →'}</button>${draft.editing?'<button type="button" class="danger" id="applicationCancel">取消這筆申請</button>':''}<p id="applicationMessage" role="status"></p></form></section></div>`;
+ <p class="note">戶別、申請身分及授權聲明供管理中心核對本次申請使用，不會顯示於公開抽籤畫面。修改後的資料將由管理中心確認。</p><div class="application-actions"><button type="submit" class="primary" id="applicationSubmit" ${state.event.phase!=='registration'||state.event.intake_closed?'disabled':''}>${draft.editing?'儲存申請修改':'送出登記申請 →'}</button>${draft.editing?'<button type="button" class="danger" id="applicationCancel">取消這筆申請</button>':''}</div><p id="applicationMessage" role="status"></p></form></section></div>`;
 }
 export function mountApplication({state,rpc,redraw,notify}){
  const $=id=>document.getElementById(id),on=(id,type,fn)=>$(id)?.addEventListener(type,fn),hs=state.households||[];
