@@ -1,3 +1,10 @@
+export async function mountReleaseEntry(root,rpc){
+ if(await rpc('my_role',{},true)!=='system_admin'||!root.isConnected)return;
+ const grid=root.querySelector('.home-grid');if(!grid)return;
+ const link=document.createElement('a');link.className='home-module module-entry';link.href=location.pathname+location.search+'#/home?view=releases';
+ link.innerHTML='<span class="module-label"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>版本更新紀錄</span><span aria-hidden="true">→</span>';grid.append(link);
+}
+
 export const APP_VERSION='1.0.0';
 export const canViewReleaseHistory=role=>role==='system_admin';
 const categories={
