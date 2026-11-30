@@ -52,7 +52,7 @@ export function renderReviewCards(rows,phase){
  return rows.map(a=>`<article class="application-review-card"><div class="split"><h3>${esc(a.household)} <small>／ ${a.quantity} 個名額</small></h3><span class="pill">${statuses[a.status]}</span></div>${a.conflict_count>1?'<p class="application-conflict">此戶有多筆申請，請核對所有權人授權；只能通過一筆。</p>':''}<dl><div><dt>申請身分</dt><dd>${relationNames[a.relationship]}</dd></div><div><dt>實際居住戶別</dt><dd>${esc(a.resident_household||'待補資料')}</dd></div><div><dt>所有權人授權</dt><dd>${a.relationship==='owner'?'所有權人本人':a.owner_consent?'申請人已聲明取得同意':'待確認'}</dd></div></dl>${a.review_note?`<p class="note">核對備註：${esc(a.relationship==='legacy'?'既有登記，請申請人以原修改碼補齊身分與授權資料。':a.review_note)}</p>`:''}${phase==='registration'&&['pending','approved'].includes(a.status)?`<form data-review="${a.id}"><label class="field">核對備註（未通過時必填）<textarea name="note" maxlength="1000" rows="2"></textarea></label><label class="consent"><input type="checkbox" name="verified"><span>已核對申請人身分、所有權人授權及本戶名額，確認符合本次規則。</span></label><div class="toolbar"><button class="primary" name="decision" value="approved" ${a.relationship==='legacy'||a.approved_elsewhere?'disabled':''}>核對通過</button><button name="decision" value="rejected">未通過</button></div><p role="status" data-review-message></p></form>`:''}</article>`).join('');
 }
 export function announcementHouseholds(rows){return [...new Set(rows.filter(a=>['pending','approved'].includes(a.status)).map(a=>a.household))].sort((a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true}));}
-export async function mountReview({state,rpc,refresh}){
+export async function mountReview({state,rpc,refresh,ask}){
  const host=document.getElementById('applicationReview');if(!host)return;
  host.innerHTML='<h2>住戶申請核對</h2><p>正在載入申請資料…</p>';
  try{
@@ -64,10 +64,11 @@ export async function mountReview({state,rpc,refresh}){
    host.innerHTML=`${state.event.phase==='registration'?`<section class="card" style="margin-bottom:20px"><h3>${intakeClosed?'已停止收件':'登記收件中'}</h3><p>停止收件後，住戶無法新增、修改或取消申請。請完成剩餘核對，再鎖定抽籤名單。</p><button type="button" id="toggleIntake" class="${intakeClosed?'':'primary'}">${intakeClosed?'重新開放收件':'停止收件，進行最後核對'}</button><p id="intakeMessage" role="status"></p></section>`:''}<details class="card" style="margin-bottom:20px"><summary>已完成登記戶別公告 · ${announced.length} 戶</summary><p>含已送出且尚待核對及已核對通過的戶別，同戶只列一次。此為登記收件名單，非最終抽籤資格名單。</p><div style="display:flex;flex-wrap:wrap;gap:10px">${announced.map(h=>`<span class="pill">${esc(h)}</span>`).join('')||'<p>目前尚無已完成登記戶別</p>'}</div><button type="button" id="exportAnnouncement" style="margin-top:16px">下載公告戶別名單</button></details><div class="split"><div><h2>住戶申請核對</h2><p class="note">待核對 ${rows.filter(a=>a.status==='pending').length} 筆 · 已通過 ${rows.filter(a=>a.status==='approved').length} 筆</p></div><label>顯示 <select id="reviewFilter"><option value="pending">待核對</option><option value="approved">已通過</option><option value="rejected">未通過</option><option value="all">全部申請</option></select></label></div><p class="note">同一人可申請不同戶別。僅核對通過的戶別列入抽籤；同戶多筆申請須逐筆處理。</p><div class="application-review-grid">${renderReviewCards(shown,state.event.phase)}</div>`;
    const intakeButton=host.querySelector('#toggleIntake');
    if(intakeButton)intakeButton.onclick=async()=>{
-    if(!confirm(intakeClosed?'確定重新開放住戶送件及修改？':'確定停止收件？已送出申請會保留，您仍可繼續核對。'))return;
+    ask(intakeClosed?'重新開放收件':'停止收件，進行最後核對',intakeClosed?'重新開放後，住戶可以送出及修改申請。':'已送出申請會保留，您仍可繼續核對。停止收件後，住戶無法新增、修改或取消申請。',async()=>{
     intakeButton.disabled=true;
     try{await rpc('application_intake',{p_event:state.event.id,p_closed:!intakeClosed},true);await refresh();}
     catch(error){host.querySelector('#intakeMessage').textContent=error.message;intakeButton.disabled=false;}
+    });
    };
    host.querySelector('#exportAnnouncement').onclick=()=>{const blob=new Blob(['\ufeff已完成登記戶別（非最終抽籤資格名單）\r\n'+announced.join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='已完成登記戶別公告.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
    host.querySelector('#reviewFilter').value=filter;host.querySelector('#reviewFilter').onchange=e=>paint(e.target.value);
