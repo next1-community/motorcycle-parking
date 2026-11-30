@@ -3,7 +3,7 @@ import {beginLoginProgress} from './login-progress.mjs?v=20261130-1';
 import {revokeSession} from '../session-logout.mjs?v=20261130-dialog2';
 import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261130-assist1';
 import {TERMS_TEXT, TERMS_VERSION, renderTerms, termsChanged} from './registration-terms.mjs?v=20261124';
-import {showVendors} from './vendors.js?v=portal-1';
+import {showVendors} from './vendors.js?v=contracts-20261130';
 import {showFinance} from './finance.js?v=portal-1';
 import {mountAccounts} from './accounts.js?v=account-form-4';
 import {mountCalendar} from './calendar.js?v=portal-1';
@@ -433,7 +433,7 @@ function bind(){if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='
   })().catch(()=>reader.textContent='無法讀取規約，請確認登入狀態與閱讀權限。');
   const vendors=document.querySelector('#vendors');
   if(vendors)rpc('my_role',{},true).then(role=>{
-    if(['manager','committee','system_admin'].includes(role))showVendors(vendors,location.hash.endsWith('renewals'));
+    if(['manager','committee','system_admin'].includes(role))showVendors(vendors,location.hash.endsWith('renewals'),config,async()=>{await ensureSession();return session?.access_token;});
     else vendors.textContent='此帳號無權查看廠商合約。';
   }).catch(()=>vendors.textContent='無法讀取權限，請重新登入。');
   if(finance)(async()=>{
