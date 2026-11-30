@@ -5,15 +5,15 @@ import vm from 'node:vm';
 import {isPreparationRoute,allowsRpc,preparationTitle} from './release-policy.mjs';
 const source=fs.readFileSync(new URL('./app.js',import.meta.url),'utf8');
 test('all unprovisioned modules use preparation routes',()=>{
- for(const view of ['finance','vendors','renewals','accounts']){
+ for(const view of ['finance','accounts']){
   assert.ok(isPreparationRoute('#/home?view='+view));
   assert.notEqual(preparationTitle('#/home?view='+view),'社區服務');
  }
  assert.equal(isPreparationRoute('#/home'),false);
 });
-test('only existing read-only RPCs are allowed',()=>{
- for(const name of ['snapshot','history'])assert.equal(allowsRpc(name),true);
- for(const name of ['admin','register','issue_registration_code','my_role','save_account','registration_info'])assert.equal(allowsRpc(name),false);
+test('released application RPCs are allowed while lottery mutations stay closed',()=>{
+ for(const name of ['snapshot','history','registration_info','application_get','application_submit','application_list','application_review','application_assist','release_history'])assert.equal(allowsRpc(name),true);
+ for(const name of ['admin','register','issue_registration_code','my_role','save_account'])assert.equal(allowsRpc(name),false);
 });
 function renderer(hash,admin=true){
  let s=source.replace(/^import .*;$/gm,'').replace("const {config} = await import('./config.js');","const config={url:'https://invalid.example',key:'fixture'};");
@@ -25,7 +25,7 @@ function renderer(hash,admin=true){
  vm.runInNewContext(s,context);return context.result;
 }
 test('authorized unavailable pages render notices, not data widgets',()=>{
- for(const view of ['finance','vendors','renewals','accounts']){
+ for(const view of ['finance','accounts']){
   const html=renderer('#/home?view='+view);
   assert.match(html,/功能準備中/);assert.doesNotMatch(html,/id="(?:finance|vendors|rulesReader)"/);
  }
@@ -36,3 +36,5 @@ test('home retains platform layout and calendar column',()=>{
 });
 
 test('provisioned regulations still require login',()=>{assert.match(renderer('#/home?view=rules',false),/loginForm/);assert.match(renderer('#/home?view=rules'),/rulesReader/);});
+
+test('released vendor pages render authenticated readers',()=>{for(const view of ['vendors','renewals'])assert.match(renderer('#/home?view='+view),/id="vendors"/);});
