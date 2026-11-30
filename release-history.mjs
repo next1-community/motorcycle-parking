@@ -47,11 +47,16 @@ export async function mountReleaseHistory(root,rpc){
    meta.append(element('strong','release-version','v'+release.version),element('span','release-status',release.status==='published'?'正式發布':'測試候選版'),element('time','',release.date));
    const title=element('h2','',release.title),list=element('ul','release-changes');
    for(const change of release.changes){
-    const item=element('li','release-change');item.append(label(changeCategory(change)),element('p','',typeof change==='string'?change:change.text));list.append(item);
+    const item=element('li','release-change');
+    const text=(typeof change==='string'?change:change.text).replace(/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}\s+/,'');
+    const body=element('div','release-change-body');
+    if(text.startsWith('資料庫權限補強：')){
+     body.append(element('strong','','資料庫權限補強'));
+     for(const line of text.slice('資料庫權限補強：'.length).split('；'))body.append(element('p','',line));
+    }else body.append(element('p','',text));
+    item.append(label(changeCategory(change)),body);list.append(item);
    }
-   const details=element('details','release-verification');
-   details.append(element('summary','','驗證摘要'),element('p','',release.verification));
-   card.append(meta,title,list,details);content.append(card);
+   card.append(meta,title,list);content.append(card);
   }
  }catch(error){if(root.isConnected){content.textContent=error.message||'無法讀取更版紀錄，請稍後再試。';content.setAttribute('role','alert');}}
 }
