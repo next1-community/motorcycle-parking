@@ -1,5 +1,5 @@
 import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.0.0';
-import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261130-assist1';
+import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261130-mobile1';
 import {renderTerms} from './registration-terms.mjs?v=20261130-registration1';
 import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261130-private1';
 import {revokeSession} from './session-logout.mjs?v=20261130-security1';
