@@ -6,7 +6,7 @@ export async function showVendors(root, reminders, config, getToken) {
  async function read(name,json=false){
   if(!/^(catalog\.json|[a-z-]+\.pdf)$/.test(name))throw Error('檔案名稱無效');
   const token=await getToken();if(!token)throw Error('請登入後查看合約');
-  const r=await fetch(config.url+'/storage/v1/object/authenticated/community-contracts/'+name,{headers:{apikey:config.key,Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const r=await fetch(config.url+'/storage/v1/object/authenticated/community-contracts/'+name,{headers:{apikey:config.key,Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(json?30000:90000)});
   if(!r.ok)throw Error('無法讀取合約，請確認登入狀態及使用權限。');
   return json?r.json():r.blob();
  }
@@ -73,8 +73,9 @@ export async function showVendors(root, reminders, config, getToken) {
   const close=()=>{dialog.close();dialog.remove();URL.revokeObjectURL(url);window.removeEventListener('hashchange',close);};
   dialog.querySelector('button').onclick=close;dialog.oncancel=e=>{e.preventDefault();close();};
   window.addEventListener('hashchange',close,{once:true});root.append(dialog);dialog.showModal();
- }catch(e){if(active())root.querySelector('[role=status]').textContent=e.message;}
+ }catch(e){if(active())root.querySelector('[role=status]').textContent=['TimeoutError','AbortError'].includes(e.name)?'合約讀取逾時，請確認網路後再次點選「查看合約 PDF」。':e.message;}
  finally{button.disabled=false;button.textContent='查看合約 PDF';}
  };
  render();
 }
+
