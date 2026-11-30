@@ -3,7 +3,7 @@
 <meta name="description" content="社區物業管理中心專用入口">
 <meta property="og:type" content="website">
 <meta property="og:title" content="NEXT1 社區管理系統｜測試版">
-<meta property="og:description" content="社區物業管理中心專用入口"><link rel="stylesheet" href="testing/style.css?v=20261130-actions1"><script type="module" src="testing/app.js?v=contracts-reader2"></script><link rel="stylesheet" href="testing/rank-reveal.css"><style>.view-display .map-controls > span:first-child,.view-display .map-source{display:none}.view-display .map-controls{justify-content:flex-end}@media (min-width: 1000px) {
+<meta property="og:description" content="社區物業管理中心專用入口"><link rel="stylesheet" href="testing/style.css?v=20261130-actions1"><script type="module" src="testing/app.js?v=page-ready1"></script><link rel="stylesheet" href="testing/rank-reveal.css"><style>.view-display .map-controls > span:first-child,.view-display .map-source{display:none}.view-display .map-controls{justify-content:flex-end}@media (min-width: 1000px) {
   .view-display .card:has(> .parking-counts) {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:start;align-items:center;gap:10px 12px}
   .view-display .card:has(> .parking-counts) .map-head {display:contents}
   .view-display .map-head h2 {grid-area:1/1;white-space:nowrap}
@@ -139,7 +139,17 @@ dialog.registration-qr {width:min(90vw,38rem);max-height:90dvh;overflow:auto;tex
   dialog.registration-qr::backdrop,.registration-qr .toolbar {display:none}
   .registration-qr-image {width:95mm}
 }
-</style><link rel="stylesheet" href="testing/calendar.css?v=agenda-actions-1"><link rel="stylesheet" href="testing/finance.css"><link rel="stylesheet" href="testing/portal.css"></head>
+</style><link rel="stylesheet" href="testing/calendar.css?v=agenda-actions-1"><link rel="stylesheet" href="testing/finance.css"><link rel="stylesheet" href="testing/portal.css"><style>
+#pageLoading{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#f5f6f0;padding:24px;color:#173f44}
+#pageLoading[hidden]{display:none}
+#pageLoading section{text-align:center;max-width:380px}
+#pageLoading h2{font-size:24px;margin:24px 0 12px}
+#pageLoading p{color:#52696b;line-height:1.8}
+.page-loading-ring{display:block;width:44px;height:44px;border:4px solid #d8e8e2;border-top-color:#17695e;border-radius:50%;margin:auto;animation:page-loading-spin .9s linear infinite}
+@keyframes page-loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.page-loading-ring{animation:none}}
+</style></head>
 <body><div id="app"><p class="loading">正在開啟社區管理系統…</p></div><div id="toast" role="status" aria-live="polite"></div><dialog id="modal"></dialog></body></html>
+
 
 
