@@ -1,4 +1,4 @@
-import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=1.0.0-rc.1';
+import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=1.0.0-rc.1.1';
 import {fetchPrivateAsset,validatePlan} from '../private-assets.mjs?v=20261130-private1';
 import {beginLoginProgress} from './login-progress.mjs?v=20261130-1';
 import {revokeSession} from '../session-logout.mjs?v=20261130-dialog2';
@@ -6,7 +6,7 @@ import {renderApplication,mountApplication,mountReview} from './application-revi
 import {TERMS_TEXT, TERMS_VERSION, renderTerms, termsChanged} from './registration-terms.mjs?v=20261124';
 import {showVendors} from './vendors.js?v=contracts-reader2';
 import {showFinance} from './finance.js?v=portal-1';
-import {mountAccounts} from './accounts.js?v=1.0.0-rc.1';
+import {mountAccounts} from './accounts.js?v=1.0.0-rc.1.1';
 import {mountCalendar} from './calendar.js?v=portal-1';
 import {startReveal, revealPage} from './rank-reveal.js?v=10';
 import {renderPublicFlow} from '../public-flow.mjs?v=20261107-compact-roster';

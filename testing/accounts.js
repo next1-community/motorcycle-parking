@@ -6,7 +6,7 @@ const roles = {
 export async function mountAccounts(root, rpc) {
   if (await rpc('my_role', {}) !== 'system_admin' || !root.isConnected) return;
   root.innerHTML = '<h2 class="home-section-heading">系統管理</h2><div class="home-grid"><button type="button" aria-haspopup="dialog" class="home-module module-entry"><span class="module-label"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6z"/><path d="m8 12 3 3 5-6"/></svg>帳號與權限</span><span aria-hidden="true">→</span></button></div>';
-  const historyLink=document.createElement('a');historyLink.href='#/home?view=releases';historyLink.className='home-module module-entry';historyLink.innerHTML='<span class="module-label"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>版本更新紀錄</span><span aria-hidden="true">→</span>';root.querySelector('.home-grid').append(historyLink);
+  const historyLink=document.createElement('a');historyLink.href=location.pathname+location.search+'#/home?view=releases';historyLink.className='home-module module-entry';historyLink.innerHTML='<span class="module-label"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>版本更新紀錄</span><span aria-hidden="true">→</span>';root.querySelector('.home-grid').append(historyLink);
   root.querySelector('button').onclick = async () => {
     const dialog = document.createElement('dialog');
     dialog.className='accounts-dialog';
