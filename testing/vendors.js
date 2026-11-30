@@ -33,6 +33,14 @@ export async function showVendors(root, reminders, config, getToken) {
     body:has(#vendors) .property-footer button{min-height:32px;padding:4px 10px}
     #vendors .expiry{display:inline-block;padding:.15rem .65rem;border-radius:1rem;background:#e2f3ec;color:#075f49;white-space:nowrap}
     #vendors .soon{background:#ffe5bd;color:#874000} #vendors .unknown{background:#eeeaf9;color:#584882}
+    
+    #vendors dialog.contract-reader{box-sizing:border-box;width:calc(100vw - 48px);max-width:1100px;height:90vh;height:90dvh;max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #cbdad9;border-radius:18px;overflow:hidden;background:#fff}
+    #vendors dialog.contract-reader[open]{display:flex;flex-direction:column}
+    #vendors .contract-reader-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid #dce6e4;flex-shrink:0}
+    #vendors .contract-reader-close{width:auto;min-height:44px;margin:0;padding:10px 18px;flex-shrink:0;background:#17635d;color:#fff;border:1px solid #17635d;border-radius:10px;font-size:1rem;line-height:1.4}
+    #vendors .contract-reader-close:focus-visible{outline:3px solid #69a8ff;outline-offset:2px}
+    #vendors .contract-reader iframe{display:block;width:100%;flex:1;min-height:0;border:0}
+    @media(max-width:600px){#vendors dialog.contract-reader{width:calc(100vw - 16px);height:94dvh;max-height:calc(100dvh - 16px);border-radius:12px}#vendors .contract-reader-bar{padding:12px;gap:8px}#vendors .contract-reader-bar strong{font-size:.9rem}#vendors .contract-reader-close{padding:8px 12px}}
     </style><a href="${home}#/home">管理首頁</a> ／ 社區營運<div class="community-cover"><h1>廠商與合約</h1><p>掌握合約期限與服務費用，提前安排續約。</p><a class="cover-action" href="${home}#/home?view=renewals">查看近期到期 →</a></div>
     <p>依已簽約掃描檔整理 · 金額依各合約計費週期呈現</p>
     <nav class="toolbar"><a class="button" href="${home}#/home?view=vendors">簽約廠商</a>
@@ -59,8 +67,8 @@ export async function showVendors(root, reminders, config, getToken) {
   const blob=await read(record.pdf);if(!active())return;
   const url=URL.createObjectURL(new Blob([blob],{type:'application/pdf'}));
   const dialog=document.createElement('dialog');
-  dialog.style.cssText='width:min(1100px,94vw);height:88vh;border:1px solid #cbdad9;border-radius:16px;padding:16px';
-  dialog.innerHTML='<button type="button">關閉合約</button><iframe title="合約原始掃描檔" style="width:100%;height:90%;border:0"></iframe>';
+  dialog.className='contract-reader';dialog.setAttribute('aria-label','合約閱讀');
+  dialog.innerHTML='<div class="contract-reader-bar"><strong>合約原始掃描檔</strong><button type="button" class="contract-reader-close">關閉合約 ×</button></div><iframe title="合約原始掃描檔"></iframe>';
   dialog.querySelector('iframe').src=url;
   const close=()=>{dialog.close();dialog.remove();URL.revokeObjectURL(url);window.removeEventListener('hashchange',close);};
   dialog.querySelector('button').onclick=close;dialog.oncancel=e=>{e.preventDefault();close();};
