@@ -1,4 +1,4 @@
-import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.0.0';
+import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=20261201-design1';
 import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261130-mobile1';
 import {renderTerms} from './registration-terms.mjs?v=20261130-registration1';
 import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261130-private1';
@@ -516,6 +516,3 @@ if(m.state.event.phase==='completed' && Number.isInteger(m.rankPage))rankPage=Ma
 window.addEventListener('resize',fitParkingMap);window.addEventListener('storage',e=>{if(e.key===demoKey&&mode==='demo')load();});window.addEventListener('hashchange',()=>{receipt=null;beginPageLoading();load();});setInterval(()=>{if(route()==='admin'){channel.postMessage({type:'ping'});if(session&&state?.is_admin&&privatePlan)channel.postMessage({type:'private-plan',plan:privatePlan});const h=$('#displayHealth');if(h&&displayConnected)h.textContent=Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面未回應，請先檢查';}},1500);setInterval(()=>{if(mode==='cloud'&&route()==='display')load();},12000);if(route()==='display'){session=null;if(testing)channel.postMessage({type:'request'});}beginPageLoading();load();
 
 setInterval(()=>{if(route()==='display'&&privatePlan&&Date.now()-privatePlanSeen>10000){clearPrivatePlan();draw();}},3000);
-
-
-
