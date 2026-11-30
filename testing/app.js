@@ -268,17 +268,18 @@ function displayView(){
  const e=state.event,l=current(),used=state.lots.filter(l=>l.spot).length;let recent=state.lots.filter(l=>l.spot).at(-1);return `<div class="display-head"><div><div class="eyebrow">LIVE LOTTERY & PARKING SELECTION</div><h1>${e.phase==='selecting'?'依序選位':e.phase==='drawn'?'抽籤順位已公布':e.phase==='completed'?'本年度機車位選位結果':'2027 年度機車位公開抽籤'}</h1></div><div><span class="pill">${phaseName[e.phase]}</span> <button class="small" id="fullscreen">全螢幕</button></div></div>${renderPublicFlow(e.phase).replace('確認分配結果','確認選位結果').replace('本次選位已完成，請核對戶別及分配車位。','')}${e.phase==='selecting'?`<div class="display-layout"><aside class="display-rank"><div class="rank-label">現在輪到 · 第幾順位</div><div class="rank-number">${String(e.current_rank).padStart(2,'0')}</div><div class="house">${l?.household||'—'}</div>${e.pending_spot?`<div class="pending"><small>待確認${e.pending_mode==='delegated'?' · 未到代排':''}</small><b>${l?.spot ? l.spot+' 號改為 '+e.pending_spot+' 號' : '選擇 '+e.pending_spot+' 號車位'}</b></div>`:editingRank===e.current_rank && l?.spot ? `<div class="pending"><b>正在更改車位</b><small>原 ${l.spot} 號車位仍保留</small></div>`:`<p style="margin-top:20px">${l?.status==='waiting'?'請口述欲選車位號碼':l?.spot?'✓ '+l.spot+' 號車位已選定':'本名額已放棄'}</p>`}<h3 style="margin-top:30px;color:#c2d6bf">接下來請準備</h3>${nextList(false, 8)}</aside><section class="card"><dl class="parking-counts"><div><dt>可選車位</dt><dd><strong>${59-used}</strong> 格</dd></div><div><dt>已選車位</dt><dd><strong>${used}</strong> 格</dd></div></dl>${mapHTML(false)}</section></div><div class="display-footer">${recent?`已完成：第 ${recent.rank} 順位　${recent.household} → ${recent.spot} 號車位`:'請依叫號口述車位，並核對畫面後確認。'}<span style="float:right">請接下來三位住戶預先準備</span></div>`:e.phase==='drawn'||e.phase==='completed'?`<div class="draw-board">${e.phase==='drawn'?'<p class="selection-cue"><strong>等候時</strong>，可先在螢幕上看好 1～2 個想選的車位，並留意車位是否仍可選。<br><strong>輪到您的戶別時</strong>，請從螢幕上仍可選的車位中選一格，說出車位號碼即可。</p>':'<p class="selection-cue">請核對您的戶別、車位號碼或備取順位。</p>'}${table('lots')}</div>`:renderRegistrationBoard(state)}`;}
 
 let pageGeneration=0,pageLoadingTimer;
+const arrivalMarkup="<section class=\"arrival-content\" role=\"status\" aria-live=\"polite\"><div class=\"arrival-art\" aria-hidden=\"true\"><div class=\"arrival-building\"></div><div class=\"arrival-light\"></div></div><div class=\"arrival-copy\"><span class=\"arrival-eyebrow\">WELCOME TO NEXT1</span><h2>讓社區日常，更從容。</h2><p>NEXT1 社區管理平台</p><div class=\"arrival-progress\" aria-hidden=\"true\"><i></i></div><small>正在準備頁面內容，請稍候</small></div></section><span class=\"arrival-signature\" aria-hidden=\"true\">勝輝 NEXT1</span>";
 function beginPageLoading(){
  const ticket=++pageGeneration;
  if(route()==='display')return ticket;
  let overlay=document.getElementById('pageLoading');
  if(!overlay){
   overlay=document.createElement('div');overlay.id='pageLoading';
-  overlay.innerHTML='<section role="status" aria-live="polite"><span class="page-loading-ring" aria-hidden="true"></span><h2>正在載入，請稍候</h2><p>正在準備頁面內容與功能選單</p></section>';
+  if(!overlay.querySelector('.arrival-content'))overlay.innerHTML=arrivalMarkup;
   document.body.append(overlay);
  }
- overlay.hidden=false;
- overlay.innerHTML='<section role="status" aria-live="polite"><span class="page-loading-ring" aria-hidden="true"></span><h2>正在載入，請稍候</h2><p>正在準備頁面內容與功能選單</p></section>';
+ overlay.classList.remove('is-leaving');overlay.hidden=false;
+ if(!overlay.querySelector('.arrival-content'))overlay.innerHTML=arrivalMarkup;
  clearTimeout(pageLoadingTimer);
  pageLoadingTimer=setTimeout(()=>{
   if(ticket!==pageGeneration||overlay.hidden)return;
@@ -295,7 +296,13 @@ async function finishPageLoading(ticket,ready){
  await document.fonts.ready;
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  if(ticket!==pageGeneration||polling)return;
- const overlay=document.getElementById('pageLoading');if(overlay)overlay.hidden=true;clearTimeout(pageLoadingTimer);
+ const overlay=document.getElementById('pageLoading');clearTimeout(pageLoadingTimer);
+ if(overlay&&!overlay.hidden){
+  overlay.classList.add('is-leaving');
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(resolve=>setTimeout(resolve,360));
+  if(ticket!==pageGeneration)return;
+  overlay.hidden=true;
+ }
  const app=document.getElementById('app');app.inert=false;app.removeAttribute('aria-busy');
 }
 
@@ -501,6 +508,7 @@ if(m.state.event.phase==='completed' && Number.isInteger(m.rankPage))rankPage=Ma
 window.addEventListener('resize',fitParkingMap);window.addEventListener('storage',e=>{if(e.key===demoKey&&mode==='demo')load();});window.addEventListener('hashchange',()=>{receipt=null;beginPageLoading();load();});setInterval(()=>{if(route()==='admin'){channel.postMessage({type:'ping'});if(session&&state?.is_admin&&privatePlan)channel.postMessage({type:'private-plan',plan:privatePlan});const h=$('#displayHealth');if(h&&displayConnected)h.textContent=Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面未回應，請先檢查';}},1500);setInterval(()=>{if(mode==='cloud'&&route()==='display')load();},12000);if(route()==='display'){session=null;if(testing)channel.postMessage({type:'request'});}beginPageLoading();load();
 
 setInterval(()=>{if(route()==='display'&&privatePlan&&Date.now()-privatePlanSeen>10000){clearPrivatePlan();draw();}},3000);
+
 
 
 
