@@ -42,10 +42,7 @@ export async function mountReleaseHistory(root,rpc){
    for(const change of release.changes){
     const item=element('li','release-change');item.append(label(changeCategory(change)),element('p','',typeof change==='string'?change:change.text));list.append(item);
    }
-   const details=element('details','release-verification');
-   details.append(element('summary','','驗證摘要'),element('p','',release.verification));
-   card.append(meta,title,list,details);content.append(card);
+   card.append(meta,title,list);content.append(card);
   }
  }catch(error){if(root.isConnected){content.textContent=error.message||'無法讀取更版紀錄，請稍後再試。';content.setAttribute('role','alert');}}
 }
-
