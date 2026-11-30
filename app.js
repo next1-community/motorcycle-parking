@@ -81,7 +81,7 @@ for(const type of ['pointerdown','keydown','input','wheel','click'])window.addEv
 for(const type of ['focus','pageshow','hashchange'])window.addEventListener(type,idleExpired);
 document.addEventListener('visibilitychange',idleExpired);
 let roleSession=null, roleLabel='';
-const roleNames={system_admin:'系統管理員',manager:'社區經理',security:'社區保全',committee:'社區委員'};
+const roleNames={system_admin:'系統管理人員',manager:'社區經理',security:'社區保全',committee:'社區委員'};
 function updateIdleClock(){
  if(idleExpired() || !session || !isOperator())return;
  const button=document.getElementById('logout');
@@ -89,7 +89,7 @@ function updateIdleClock(){
  const identity=session.user?.id;
  if(identity && identity!==roleSession){
    roleSession=identity;roleLabel='';
-   if(preparation){roleLabel='管理人員';return;}
+   
    rpc('my_role',{},true).then(role=>{if(session?.user?.id===identity)roleLabel=roleNames[role]||'';}).catch(()=>{if(roleSession===identity)setTimeout(()=>{if(roleSession===identity)roleSession=null;},15000);});
  }
  let clock=button.previousElementSibling;
@@ -110,7 +110,7 @@ const randomToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b
 function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),5000);}
 async function api(path,body,auth=false){let headers={'apikey':config.key,'Content-Type':'application/json'};if(auth&&session?.access_token)headers.Authorization='Bearer '+session.access_token;const r=await fetch(config.url+path,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});if(r.ok && path==='/rest/v1/rpc/next1_test_save_account')return;let data;try{data=await r.json();}catch{throw Error('服務暫時無法回應，請重試');}if(!r.ok)throw Error(data.msg||data.message||data.error_description||data.error||'操作未完成');return data;}
 async function ensureSession(){if(logoutPromise)throw Error("正在安全登出，請稍候");if(idleExpired())throw Error("請重新登入");if(!session||session.expires_at>Date.now()/1000+120)return;if(!session.refresh_token){session=null;sessionStorage.removeItem(authKey);return;}if(!refreshPromise)refreshPromise=api('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token}).then(next=>{if(!session)return;session={...next,expires_at:Date.now()/1000+next.expires_in};sessionStorage.setItem(authKey,JSON.stringify(session));}).catch(()=>{session=null;sessionStorage.removeItem(authKey);throw Error('登入已到期，請重新登入；已完成的作業均已保存。');}).finally(()=>{refreshPromise=null;});await refreshPromise;}
-async function rpc(name,body={},auth=false){if(preparation&&!allowsRpc(name))throw Error('功能準備中，尚未開放操作');if(auth)await ensureSession();return api('/rest/v1/rpc/next1_test_'+name,body,auth);}
+async function rpc(name,body={},auth=false){if(preparation&&name!=='my_role'&&!allowsRpc(name))throw Error('功能準備中，尚未開放操作');if(auth)await ensureSession();return api('/rest/v1/rpc/next1_test_'+name,body,auth);}
 function saveDemo(s){localStorage.setItem(demoKey,JSON.stringify(s));}
 function broadcastDisplay(snapshot){
  if(!snapshot)return;
@@ -358,7 +358,7 @@ function showRegistrationQr() {
 function bind(){if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
  const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
-  if(entry)(preparation?Promise.resolve('system_admin'):rpc('my_role',{},true)).then(role=>{
+  if(entry)rpc('my_role',{},true).then(role=>{
     const links = ['manager','committee','system_admin'].includes(role)
       ? [['finance','▥','社區財務'],['vendors','▤','廠商與合約']] : [];
     if (['manager','committee','system_admin','security'].includes(role)) links.push(['rules','▤','規約查詢']);
@@ -469,4 +469,5 @@ if(m.state.event.phase==='completed' && Number.isInteger(m.rankPage))rankPage=Ma
 window.addEventListener('resize',fitParkingMap);window.addEventListener('storage',e=>{if(e.key===demoKey&&mode==='demo')load();});window.addEventListener('hashchange',()=>{receipt=null;draw();load();});setInterval(()=>{if(route()==='admin'){channel.postMessage({type:'ping'});if(session&&state?.is_admin&&privatePlan)channel.postMessage({type:'private-plan',plan:privatePlan});const h=$('#displayHealth');if(h&&displayConnected)h.textContent=Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面未回應，請先檢查';}},1500);setInterval(()=>{if(mode==='cloud'&&route()==='display')load();},12000);if(route()==='display'){session=null;if(testing)channel.postMessage({type:'request'});}draw();load();
 
 setInterval(()=>{if(route()==='display'&&privatePlan&&Date.now()-privatePlanSeen>10000){clearPrivatePlan();draw();}},3000);
+
 
