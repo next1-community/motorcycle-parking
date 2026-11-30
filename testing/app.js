@@ -1,3 +1,4 @@
+import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=1.0.0-rc.1';
 import {fetchPrivateAsset,validatePlan} from '../private-assets.mjs?v=20261130-private1';
 import {beginLoginProgress} from './login-progress.mjs?v=20261130-1';
 import {revokeSession} from '../session-logout.mjs?v=20261130-dialog2';
@@ -5,7 +6,7 @@ import {renderApplication,mountApplication,mountReview} from './application-revi
 import {TERMS_TEXT, TERMS_VERSION, renderTerms, termsChanged} from './registration-terms.mjs?v=20261124';
 import {showVendors} from './vendors.js?v=contracts-reader2';
 import {showFinance} from './finance.js?v=portal-1';
-import {mountAccounts} from './accounts.js?v=account-form-4';
+import {mountAccounts} from './accounts.js?v=1.0.0-rc.1';
 import {mountCalendar} from './calendar.js?v=portal-1';
 import {startReveal, revealPage} from './rank-reveal.js?v=10';
 import {renderPublicFlow} from '../public-flow.mjs?v=20261107-compact-roster';
@@ -127,7 +128,7 @@ function header(loginPage=false){if (state?.is_admin && ['home','parking','admin
   const resident=route()==='register';return `<header><a class="brand" href="${resident?'#/register':'#/home'}"><img src="logo.jpg" alt="NEXT1 社區標誌"><span><b>勝輝 NEXT1 社區${testing?' · 測試版':''}</b><small>${loginPage||route()==='home'?'社區物業管理中心':'MOTORCYCLE PARKING · 2027'}</small></span></a> ${loginPage||resident||['home','parking'].includes(route())?'':`<nav aria-label="管理功能"><a href="#/home">管理首頁</a><a href="#/parking">機車位管理</a><a href="#/admin" class="${route()==='admin'&&adminSection==='current'?'active':''}">本年度抽籤作業</a><a href="#/admin?view=history" class="${route()==='admin'&&adminSection==='history'?'active':''}">歷年中籤紀錄</a><a href="${pageLink('register')}" target="_blank" rel="opener">住戶登記申請 ↗</a><a href="${pageLink('display')}" id="publicNavLink" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></nav>`}</header>${resident||testing?'':`<div class="testbar ${healthy?'':'offline'}"><span><b>2027 年度</b>　機車位登記與公開選位</span><span><i class="dot"></i>${mode==='demo'?'現場演練模式':healthy?'系統連線正常':'系統連線中'}　${route()==='admin'?`<button id="switchMode">${mode==='demo'?'返回年度作業':'進入演練模式'}</button>`:''}</span></div>`}`;}
 
 function footer(){
-  return `<footer class="community-signature"><div><img src="logo.jpg" width="28" height="28" alt=""><span>© ${new Date().getFullYear()} 勝輝 NEXT1 公寓大廈管理委員會</span></div></footer>`;
+  return `<footer class="community-signature"><div><img src="logo.jpg" width="28" height="28" alt=""><span>© ${new Date().getFullYear()} 勝輝 NEXT1 公寓大廈管理委員會</span><span class="site-version">測試版 v${APP_VERSION}</span></div></footer>`;
 }
 function stats(){const n=state.registrations.reduce((a,r)=>a+r.quantity,0),used=state.lots.filter(l=>l.spot).length;return `<div class="stats"><div class="stat"><small>核對通過戶別</small><strong>${state.registrations.length}<small> 戶</small></strong></div><div class="stat"><small>抽籤名額</small><strong>${n}<small> 個</small></strong></div><div class="stat"><small>已選車位</small><strong>${used}<small> 格</small></strong></div><div class="stat green"><small>尚可選擇</small><strong>${59-used}<small> 格</small></strong></div></div>`;}
 function phaseFlow(){
@@ -190,6 +191,7 @@ function changeControls(event, lot) {
 }
 function homeView(){
   if(mode==='cloud' && !state.is_admin)return loginView();
+  if(location.hash==='#/home?view=releases')return releaseShell();
   if (['#/home?view=vendors','#/home?view=renewals'].includes(location.hash)) return '<section id="vendors">正在讀取…</section>';
   if(location.hash==='#/home?view=rules')return '<section class="card" id="rulesReader"><a href="#/home">← 管理首頁</a><h1>規約查詢</h1><div>正在讀取…</div></section>';
   if(location.hash==='#/home?view=finance')return '<section id="finance">正在讀取社區財務…</section>';
@@ -398,7 +400,7 @@ function showRegistrationQr() {
   }, {once:true});
   dialog.showModal();
 }
-function bind(){const ready=[];const track=promise=>ready.push(promise);if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+function bind(){const ready=[];const track=promise=>ready.push(promise);const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
  const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
   if(entry)track(rpc('my_role',{},true).then(role=>{
