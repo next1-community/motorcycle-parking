@@ -1,4 +1,4 @@
-const fmt = x => x.toLocaleString('zh-TW',{maximumFractionDigits:1});
+const fmt = x => Number.isFinite(x)?x.toLocaleString('zh-TW',{maximumFractionDigits:1}):'待核對';
 const sum = a => a.reduce((n,v)=>n+v,0);
 const safe = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rules = [['電費',1,2000],['水費',2,300]];
@@ -6,10 +6,13 @@ function periods(data,year,key,step) {
   const rows=[];
   const prior=Object.keys(data).map(Number).filter(y=>y<year).slice(-3);
   if(prior.length<2)return rows;
-  const values=data[year].items[key];
+  const values=data[year]?.items?.[key];
+  if(!Array.isArray(values))return rows;
   for(let i=0;i+step<=values.length;i+=step){
+    if(!values.slice(i,i+step).every(Number.isFinite))continue;
     const amount=sum(values.slice(i,i+step));
-    const history=prior.map(y=>sum(data[y].items[key].slice(i,i+step))).sort((a,b)=>a-b);
+    const history=prior.map(y=>data[y]?.items?.[key]?.slice(i,i+step)).filter(a=>Array.isArray(a)&&a.length===step&&a.every(Number.isFinite)).map(sum).sort((a,b)=>a-b);
+    if(history.length<2)continue;
     const base=history.length===2?sum(history)/2:history[1];
     if(base>0)rows.push({month:i+step,amount,base,diff:amount-base,pct:(amount/base-1)*100});
   }

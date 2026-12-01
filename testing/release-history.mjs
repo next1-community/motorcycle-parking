@@ -1,4 +1,4 @@
-export const APP_VERSION='1.1.3-rc.1';
+export const APP_VERSION='1.1.3-rc.2';
 export const canViewReleaseHistory=role=>role==='system_admin';
 const categories={
  new:{label:'新增功能',path:'M12 8v8M8 12h8',circle:true},

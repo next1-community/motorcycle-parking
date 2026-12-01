@@ -16,7 +16,7 @@ export async function showVendors(root, reminders, config, getToken) {
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
  const part=k=>parts.find(p=>p.type===k).value;
  const today=part('year')+'-'+part('month')+'-'+part('day');
- const records=data.records.map(r=>({...r,price:typeof r.amount==='number'?r.amount.toLocaleString('zh-TW')+' 元／'+r.unit:'待核對',effective:r.start||'待核對',expiry:r.end||'待核對',days:r.end?Math.round((Date.parse(r.end)-Date.parse(today))/86400000):null}));
+ const records=data.records.map(r=>({...r,price:typeof r.amount==='number'?r.amount.toLocaleString('zh-TW')+' 元／'+r.unit:'待核對',effective:r.start||'待核對',expiry:r.end||'待核對',days:Number.isFinite(Date.parse(r.end))?Math.round((Date.parse(r.end)-Date.parse(today))/86400000):null}));
   const home = location.pathname + location.search;
   root.innerHTML = `<style>
     #vendors h1{color:#123860} #vendors nav{margin:1rem 0 1.5rem}

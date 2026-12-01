@@ -46,7 +46,7 @@ export async function mountAccounts(root, rpc) {
         row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #d6e4df;padding:12px 0;overflow-wrap:anywhere';
         const details = document.createElement('span');
         const meta = document.createElement('small');
-        meta.textContent = roles[account.role] + ' · ' + (account.enabled?'啟用':'停用');
+        meta.textContent = (roles[account.role] || '未知角色（請重新選擇）') + ' · ' + (account.enabled?'啟用':'停用');
         details.append(account.email, meta);
         row.append(details, editButton);
         list.append(row);
@@ -58,6 +58,7 @@ export async function mountAccounts(root, rpc) {
       const save = form.querySelector('button');
       save.disabled = true;
       try {
+        if(!Object.hasOwn(roles,role.value))throw Error('請選擇有效角色');
         await rpc('save_account',{p_email:email.value.trim(),p_role:role.value,p_enabled:enabled.checked,p_create:!email.readOnly});
         form.hidden = true;
         await refresh();

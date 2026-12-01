@@ -1,14 +1,14 @@
 import {peopleShell,mountPeople} from './people.mjs?v=20261201-people1';
-import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-review1';
-import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=20261201-review1';
-import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261201-review1';
+import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-review2';
+import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=20261201-review2';
+import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261201-review2';
 import {beginLoginProgress} from './login-progress.mjs?v=20261130-1';
-import {revokeSession} from './session-logout.mjs?v=20261201-review1';
-import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261201-review1';
+import {revokeSession} from './session-logout.mjs?v=20261201-review2';
+import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261201-review2';
 import {TERMS_TEXT, TERMS_VERSION, renderTerms, termsChanged} from './registration-terms.mjs?v=20261124';
-import {showVendors} from './vendors.js?v=contracts-reader2';
-import {showFinance} from './finance.js?v=portal-1';
-import {mountAccounts} from './accounts.js?v=20261201-people1';
+import {showVendors} from './vendors.js?v=20261201-review2';
+import {showFinance} from './finance.js?v=20261201-review2';
+import {mountAccounts} from './accounts.js?v=20261201-review2';
 import {mountCalendar} from './calendar.js?v=portal-1';
 import {startReveal, revealPage} from './rank-reveal.js?v=10';
 import {renderPublicFlow} from '../public-flow.mjs?v=20261107-compact-roster';
@@ -541,7 +541,7 @@ function issueRegistrationCode(){
  }catch(error){$('#issueCodeStatus').textContent=error.message;}finally{button.disabled=false;}};
 }
 async function submitRegister(quantity){if(busy)return;if(!healthy)return toast('請先恢復資料連線');if(mode!=='demo'&&!formState.token)return toast('請輸入管理中心核發的本戶驗證碼或原修改碼');const token=formState.token||randomToken(),household=formState.household;busy=true;try{if(mode==='demo'){if(state.event.phase!=='registration')throw Error('登記已截止');const quota=households.find(h=>h.id===household)?.quota;if(!quota||quantity>quota)throw Error('超過本戶可申請名額');const tokens=JSON.parse(localStorage.getItem('next1-demo-tokens')||'{}'),r=state.registrations.find(r=>r.household===household);if(r&&tokens[household]!==token)throw Error('此戶已有登記，請使用原修改碼，或洽管理中心協助');if(quantity===0){if(!r)throw Error('查無登記');state.registrations=state.registrations.filter(item=>item!==r);}else{if(r)r.quantity=quantity;else state.registrations.push({household,quantity,sample:false,registered_at:new Date().toISOString()});tokens[household]=token;}localStorage.setItem('next1-demo-tokens',JSON.stringify(tokens));state.event.revision++;saveDemo(state);accept(state);}else accept(await rpc('register',{p_household:household,p_quantity:quantity,p_token:token,p_consent:formState.consent,p_version:state.event.rules_version},false));if(quantity){receipt={household,quantity,token};formState.token=token;}else receipt=null;toast(quantity?'年度登記已保存':'年度登記已取消');}catch(e){toast(e.message);}finally{busy=false;draw();}}
-channel.onmessage=e=>{const m=e.data;if(route()==='display'&&m.type==='private-plan'){try{privatePlanSeen=Date.now();if(JSON.stringify(privatePlan)!==JSON.stringify(m.plan)){privatePlan=validatePlan(m.plan);draw();}}catch{clearPrivatePlan();}return;}if(route()==='display'&&m.type==='clear-private-plan'){clearPrivatePlan();draw();return;}if(testing&&m.type==='request'&&route()==='admin'&&state?.is_admin)broadcastDisplay(state);if(m.type==='ping'&&route()==='display')channel.postMessage({type:'ack'});if(m.type==='ack'){displayConnected=true;lastAck=Date.now();}if(m.type==='state'&&route()==='display'){if(m.mode!==mode||!state||m.state.event.revision>=state.event.revision){if (state?.event.phase === 'locked' && m.state.event.phase === 'drawn') {
+channel.onmessage=e=>{const m=e.data;if(route()==='display'&&m.type==='private-plan'){if(privatePlan&&JSON.stringify(privatePlan)===JSON.stringify(m.plan)){privatePlanSeen=Date.now();return;}try{privatePlanSeen=Date.now();if(JSON.stringify(privatePlan)!==JSON.stringify(m.plan)){privatePlan=validatePlan(m.plan);draw();}}catch{clearPrivatePlan();}return;}if(route()==='display'&&m.type==='clear-private-plan'){clearPrivatePlan();draw();return;}if(testing&&m.type==='request'&&route()==='admin'&&state?.is_admin)broadcastDisplay(state);if(m.type==='ping'&&route()==='display')channel.postMessage({type:'ack'});if(m.type==='ack'){displayConnected=true;lastAck=Date.now();}if(m.type==='state'&&route()==='display'){if(m.mode!==mode||!state||m.state.event.revision>=state.event.revision){if (state?.event.phase === 'locked' && m.state.event.phase === 'drawn') {
  startReveal(m.state.lots, draw);
 }
 if(m.state.event.phase==='completed' && Number.isInteger(m.rankPage))rankPage=Math.max(0,m.rankPage);mode=m.mode;editingRank=m.editingRank ?? null;state=m.state;healthy=true;draw();}channel.postMessage({type:'ack'});}};
