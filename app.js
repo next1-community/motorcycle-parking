@@ -1,9 +1,10 @@
-import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.0.1';
+import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=1.1.0';
+import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.1.0';
 import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261130-mobile1';
 import {renderTerms} from './registration-terms.mjs?v=20261130-registration1';
 import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261130-private1';
 import {revokeSession} from './session-logout.mjs?v=20261130-security1';
-import {isPreparationRoute, allowsRpc, preparationTitle} from './release-policy.mjs?v=1.0.0';
+import {isPreparationRoute, allowsRpc, preparationTitle} from './release-policy.mjs?v=1.1.0';
 import {showVendors} from './vendors.js?v=20261130-contracts1';
 import {showFinance} from './finance.js?v=portal-1';
 import {mountAccounts} from './accounts.js?v=account-form-4';
@@ -192,6 +193,7 @@ function changeControls(event, lot) {
 }
 function preparationView(title){return `<section class="card preparation-card"><a href="#/home">← 管理首頁</a><span class="preparation-tag">即將開放</span><h1>${esc(title)}</h1><h2>功能準備中</h2><p>此功能尚未開放，完成準備後即可使用。</p></section>`;}
 function homeView(){
+  if(location.hash==='#/parking?view=changes')return tenancyShell();
   if(mode==='cloud' && !state.is_admin)return loginView();
   if(location.hash==='#/home?view=releases')return releaseShell();
   if(preparation&&isPreparationRoute(location.hash))return preparationView(preparationTitle(location.hash));
@@ -255,7 +257,7 @@ function homeView(){
   <details class="home-module" id="archivePlan"><summary style="cursor:pointer;font-weight:700;font-size:1.25rem">車位平面圖 · 2026 年度</summary><div class="archive-plan-body"></div></details>
   ${annualLookup().replace("戶別登記與選位查詢","依戶別查詢車位編號")}<h2 class="home-section-heading">年度抽籤作業</h2><section class="home-module"><h3>2027 年度機車位抽籤</h3>
   <p>${status}${!preparation&&state.event.phase==='selecting'?' · 目前第 '+Number(state.event.current_rank)+' 順位':''}</p><div class="home-actions"><a href="#/admin">${action} →</a></div></section>
-  <h2 class="home-section-heading">查詢與現場作業</h2><div class="home-grid">
+  <section id="tenancyEntry"></section><h2 class="home-section-heading">查詢與現場作業</h2><div class="home-grid">
   <a class="home-module module-entry" href="#/admin?view=history">歷年中籤紀錄 →</a>
   <div class="registration-tools"><a class="home-module module-entry" href="${pageLink('register')}" target="_blank" rel="opener">住戶登記申請 ↗</a><button type="button" id="registrationQr" aria-label="顯示登記 QR Code" title="顯示登記 QR Code" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h9v9H2zM4 4v5h5V4zM13 2h9v9h-9zM15 4v5h5V4zM2 13h9v9H2zM4 15v5h5v-5z"/><path d="M5 5h3v3H5zm11 0h3v3h-3zM5 16h3v3H5zm8-3h4v2h-2v3h-2zm6 0h3v4h-3zm-2 4h2v3h3v2h-5zm-4 3h2v2h-2z"/></svg></button></div>
   <a class="home-module module-entry" href="${pageLink('display')}" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></div>`:`
@@ -341,6 +343,16 @@ async function calendarRequest(query, entry, method=entry?'POST':'GET') {
   if(modifying && (await response.json()).length!==1) throw Error('記事已異動');
   return method==='GET' ? response.json() : null;
 }
+async function mountTenancyMap(root){
+ try{
+  await loadPrivatePlan();if(!root.isConnected)return;
+  await mountTenancy(root,rpc,{renderPlan:rows=>{
+   const staging=document.createElement('div');
+   staging.innerHTML=renderMap({event:{},lots:rows.filter(r=>r.household)},{plan:privatePlan});
+   return staging.querySelector('.parking-diagram').outerHTML;
+  }});
+ }catch(e){if(root.isConnected){const box=root.querySelector('.tenancy-content');box.textContent=e.message||'無法載入平面圖，請重新整理。';box.setAttribute('role','alert');}}
+}
 function bindArchivePlan(panel) {
   const body=panel.querySelector('.archive-plan-body');
   async function showPlan(){
@@ -348,6 +360,11 @@ function bindArchivePlan(panel) {
     body.dataset.loaded='loading';
     body.textContent='正在讀取 2026 年度選位結果…';
     try {
+      const role=await rpc('my_role',{},true);
+      if(['manager','system_admin'].includes(role)){
+       body.innerHTML='<div class="tenancy-page"><div class="tenancy-content" role="status">正在讀取目前車位使用資料…</div></div>';
+       await mountTenancyMap(body.querySelector('.tenancy-page'));body.dataset.loaded='ready';return;
+      }
       await loadPrivatePlan();
       const data=await rpc('history',{p_year:2026,p_household:'',p_spot:null},true);
       const records=new Map(data.rows.map(row=>[row.spot,row]));
@@ -402,7 +419,7 @@ function showRegistrationQr() {
   }, {once:true});
   dialog.showModal();
 }
-function bind(){const ready=[];const track=promise=>ready.push(promise);const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+function bind(){const ready=[];const track=promise=>ready.push(promise);const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
  const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
   if(entry)track(rpc('my_role',{},true).then(role=>{
