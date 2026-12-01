@@ -1,3 +1,4 @@
+import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-1';
 import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=1.0.0-rc.1.1';
 import {fetchPrivateAsset,validatePlan} from '../private-assets.mjs?v=20261130-private1';
 import {beginLoginProgress} from './login-progress.mjs?v=20261130-1';
@@ -191,6 +192,7 @@ function changeControls(event, lot) {
 }
 function homeView(){
   if(mode==='cloud' && !state.is_admin)return loginView();
+  if(location.hash==='#/parking?view=changes')return tenancyShell();
   if(location.hash==='#/home?view=releases')return releaseShell();
   if (['#/home?view=vendors','#/home?view=renewals'].includes(location.hash)) return '<section id="vendors">正在讀取…</section>';
   if(location.hash==='#/home?view=rules')return '<section class="card" id="rulesReader"><a href="#/home">← 管理首頁</a><h1>規約查詢</h1><div>正在讀取…</div></section>';
@@ -252,7 +254,7 @@ function homeView(){
   <details class="home-module" id="archivePlan"><summary style="cursor:pointer;font-weight:700;font-size:1.25rem">車位平面圖 · 2026 年度</summary><div class="archive-plan-body"></div></details>
   ${annualLookup().replace("戶別登記與選位查詢","依戶別查詢車位編號")}<h2 class="home-section-heading">年度抽籤作業</h2><section class="home-module"><h3>2027 年度機車位抽籤</h3>
   <p>${status}${state.event.phase==='selecting'?' · 目前第 '+Number(state.event.current_rank)+' 順位':''}</p><div class="home-actions"><a href="#/admin">${action} →</a></div></section>
-  <h2 class="home-section-heading">查詢與現場作業</h2><div class="home-grid">
+  <section id="tenancyEntry"></section><h2 class="home-section-heading">查詢與現場作業</h2><div class="home-grid">
   <a class="home-module module-entry" href="#/admin?view=history">歷年中籤紀錄 →</a>
   <div class="registration-tools"><a class="home-module module-entry" href="${pageLink('register')}" target="_blank" rel="opener">住戶登記申請 ↗</a><button type="button" id="registrationQr" aria-label="顯示登記 QR Code" title="顯示登記 QR Code" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h9v9H2zM4 4v5h5V4zM13 2h9v9h-9zM15 4v5h5V4zM2 13h9v9H2zM4 15v5h5v-5z"/><path d="M5 5h3v3H5zm11 0h3v3h-3zM5 16h3v3H5zm8-3h4v2h-2v3h-2zm6 0h3v4h-3zm-2 4h2v3h3v2h-5zm-4 3h2v2h-2z"/></svg></button></div>
   <a class="home-module module-entry" href="${pageLink('display')}" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></div>`:`
@@ -400,7 +402,7 @@ function showRegistrationQr() {
   }, {once:true});
   dialog.showModal();
 }
-function bind(){const ready=[];const track=promise=>ready.push(promise);const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+function bind(){const ready=[];const track=promise=>ready.push(promise);const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancy(tenancyPage,rpc));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
  const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
   if(entry)track(rpc('my_role',{},true).then(role=>{
@@ -514,6 +516,7 @@ if(m.state.event.phase==='completed' && Number.isInteger(m.rankPage))rankPage=Ma
 window.addEventListener('resize',fitParkingMap);window.addEventListener('storage',e=>{if(e.key===demoKey&&mode==='demo')load();});window.addEventListener('hashchange',()=>{receipt=null;beginPageLoading();load();});setInterval(()=>{if(route()==='admin'){channel.postMessage({type:'ping'});if(session&&state?.is_admin&&privatePlan)channel.postMessage({type:'private-plan',plan:privatePlan});const h=$('#displayHealth');if(h&&displayConnected)h.textContent=Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面未回應，請先檢查';}},1500);setInterval(()=>{if(mode==='cloud'&&route()==='display')load();},12000);if(route()==='display'){session=null;if(testing)channel.postMessage({type:'request'});}beginPageLoading();load();
 
 setInterval(()=>{if(route()==='display'&&privatePlan&&Date.now()-privatePlanSeen>10000){clearPrivatePlan();draw();}},3000);
+
 
 
 
