@@ -5,13 +5,14 @@ export const allowedActions=row=>row.spot<=3||row.status==='unavailable'?[]:row.
 export function filterRows(rows,q){q=q.trim().toUpperCase();return rows.filter(r=>!q||String(r.spot)===q||String(r.household||'').toUpperCase().includes(q));}
 export function tenancyShell(){return '<section class="tenancy-page" id="tenancyPage"><a href="#/parking">← 機車位管理</a><p class="eyebrow">PARKING MANAGEMENT</p><h1>本年度車位異動</h1><div class="tenancy-content" role="status">正在讀取年度車位…</div></section>';}
 export async function mountTenancy(root,rpc,{renderPlan}={}){
- const content=root.querySelector('.tenancy-content');let data,query='',year=null,busy=false,selected=null;
+ const content=root.querySelector('.tenancy-content');let data,query='',year=null,busy=false,selected=null,requestId=0;
  const dateLabel=v=>v?.replaceAll('-','/')||'—';
  async function refresh(){
+  const ticket=++requestId;
   content.setAttribute('aria-busy','true');
-  try{data=await rpc('tenancy_read',{p_year:year},true);if(!root.isConnected)return;render();}
-  catch(e){if(root.isConnected){content.innerHTML='<p role="alert"></p><button type="button">重新讀取</button>';content.querySelector('p').textContent=e.message||'無法載入';content.querySelector('button').onclick=refresh;}}
-  finally{content.removeAttribute('aria-busy');}
+  try{const next=await rpc('tenancy_read',{p_year:year},true);if(ticket!==requestId||!root.isConnected)return;data=next;render();}
+  catch(e){if(ticket===requestId&&root.isConnected){content.innerHTML='<p role="alert"></p><button type="button">重新讀取</button>';content.querySelector('p').textContent=e.message||'無法載入';content.querySelector('button').onclick=refresh;}}
+  finally{if(ticket===requestId)content.removeAttribute('aria-busy');}
  }
  function render(){
   const s=data.season,active=s&&data.today>=s.use_start&&data.today<=s.use_end,rows=filterRows(data.rows,query);
@@ -41,7 +42,7 @@ export async function mountTenancy(root,rpc,{renderPlan}={}){
  }
  function openDialog(row,action){
   const dialog=document.createElement('dialog');dialog.className='tenancy-dialog';dialog.setAttribute('aria-labelledby','tenancyDialogTitle');
-  dialog.innerHTML=`<form><div class="tenancy-card-head"><h2 id="tenancyDialogTitle">${actionNames[action]} · ${row.spot} 號車位</h2><button type="button" data-close aria-label="關閉異動視窗">✕</button></div><p>目前戶別：<strong>${esc(row.household||'未指定')}</strong></p>${action!=='terminate'?`<label>新使用戶別<select name="household" required><option value="">請選擇</option>${data.households.filter(h=>h!==row.household).map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select></label>`:'<p class="tenancy-note">確認後將設為空位，保留原戶別的異動紀錄。</p>'}<label>生效日期<input name="effective" type="date" required min="${row.effective_date||data.season.use_start}" max="${data.today<data.season.use_end?data.today:data.season.use_end}" value="${data.today}"></label><p class="muted">可補登已發生的異動，不能早於此車位上次生效日；不提供未來日期預約。</p><label>異動原因<textarea name="reason" required maxlength="300" rows="3" placeholder="請填寫退租、新租或變更戶別的原因，勿填入姓名或電話"></textarea></label><p role="alert" class="tenancy-error"></p><div class="tenancy-dialog-actions"><button type="button" data-close>返回</button><button type="submit" class="primary">確認${actionNames[action]}</button></div></form>`;
+  dialog.innerHTML=`<form><div class="tenancy-card-head"><h2 id="tenancyDialogTitle">${actionNames[action]} · ${row.spot} 號車位</h2><button type="button" data-close aria-label="關閉異動視窗">✕</button></div><p>目前戶別：<strong>${esc(row.household||'未指定')}</strong></p>${action!=='terminate'?`<label>新使用戶別<select name="household" required><option value="">請選擇</option>${data.households.filter(h=>h!==row.household).map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select></label>`:'<p class="tenancy-note">確認後將設為空位，保留原戶別的異動紀錄。</p>'}<label>生效日期<input name="effective" type="date" required min="${[row.effective_date||'',data.season.use_start].sort().at(-1)}" max="${data.today<data.season.use_end?data.today:data.season.use_end}" value="${data.today}"></label><p class="muted">可補登已發生的異動，不能早於此車位上次生效日；不提供未來日期預約。</p><label>異動原因<textarea name="reason" required maxlength="300" rows="3" placeholder="請填寫退租、新租或變更戶別的原因，勿填入姓名或電話"></textarea></label><p role="alert" class="tenancy-error"></p><div class="tenancy-dialog-actions"><button type="button" data-close>返回</button><button type="submit" class="primary">確認${actionNames[action]}</button></div></form>`;
   document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(!busy)dialog.close();});
   dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const form=e.currentTarget,values=new FormData(form),error=dialog.querySelector('[role=alert]');busy=true;form.querySelectorAll('button').forEach(b=>b.disabled=true);error.textContent='正在儲存，請稍候…';
    try{await rpc('tenancy_change',{p_year:data.season.year,p_spot:row.spot,p_action:action,p_household:action==='terminate'?null:values.get('household'),p_effective:values.get('effective'),p_reason:values.get('reason'),p_revision:row.revision},true);dialog.close();await refresh();if(root.isConnected){const notice=document.createElement('p');notice.className='tenancy-note';notice.setAttribute('role','status');notice.textContent=`${row.spot} 號車位${actionNames[action]}已完成，異動紀錄已保存。`;content.prepend(notice);}}

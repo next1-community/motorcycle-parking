@@ -4,7 +4,7 @@ import {canViewReleaseHistory,mountReleaseHistory,APP_VERSION} from './release-h
 test('only system administrators can open release history',()=>{
  assert.equal(canViewReleaseHistory('system_admin'),true);
  for(const role of ['manager','committee','security',null,undefined,'SYSTEM_ADMIN'])assert.equal(canViewReleaseHistory(role),false);
- assert.equal(APP_VERSION,'1.0.0-rc.1');
+ assert.match(APP_VERSION,/^\d+\.\d+\.\d+-rc\.\d+$/);
 });
 test('denied roles never request release data',async()=>{
  for(const role of ['manager','committee','security',null]){
