@@ -33,10 +33,10 @@ export function renderApplication(state){
 export function mountApplication({state,rpc,redraw,notify}){
  const $=id=>document.getElementById(id),on=(id,type,fn)=>$(id)?.addEventListener(type,fn),hs=state.households||[];
  const updateBorrower=()=>{if(draft.relationship==='borrower'&&draft.resident===draft.household)draft.resident='';};
- on('applicationHousehold','change',e=>{draft.household=e.target.value;draft.quantity=0;draft.authorized=false;draft.consent=false;draft.token='';updateBorrower();redraw();});
- on('applicationQuantity','change',e=>{draft.quantity=Number(e.target.value);draft.consent=false;redraw();});
- on('applicationRelationship','change',e=>{draft.relationship=e.target.value;draft.authorized=false;draft.consent=false;updateBorrower();redraw();});
- on('applicationResident','change',e=>{draft.resident=e.target.value;draft.authorized=false;draft.consent=false;redraw();});
+ on('applicationHousehold','change',e=>{draft.household=e.target.value;draft.quantity=0;draft.authorized=false;draft.consent=false;draft.token='';updateBorrower();redraw({pageLoading:false});});
+ on('applicationQuantity','change',e=>{draft.quantity=Number(e.target.value);draft.consent=false;redraw({pageLoading:false});});
+ on('applicationRelationship','change',e=>{draft.relationship=e.target.value;draft.authorized=false;draft.consent=false;updateBorrower();redraw({pageLoading:false});});
+ on('applicationResident','change',e=>{draft.resident=e.target.value;draft.authorized=false;draft.consent=false;redraw({pageLoading:false});});
  on('applicationAuthorized','change',e=>draft.authorized=e.target.checked);on('applicationConsent','change',e=>draft.consent=e.target.checked);
  const submit=async quantity=>{
   const button=$('applicationSubmit');button.disabled=true;
@@ -47,7 +47,7 @@ export function mountApplication({state,rpc,redraw,notify}){
  on('applicationLookup','click',async()=>{try{if(!$('applicationLookupHousehold').value)throw Error('請選擇原申請戶別');const token=$('applicationLookupToken').value.trim();const a=await rpc('application_get',{p_event:state.event.id,p_household:$('applicationLookupHousehold').value,p_token:token});draft={household:a.household,quantity:a.quantity,relationship:a.relationship==='legacy'?'owner':a.relationship,resident:a.resident_household||a.household,authorized:false,consent:false,token,editing:true};receipt=a;redraw();notify(['pending','approved'].includes(a.status)?'已完成申請':a.status==='rejected'?'請洽管理中心確認':'已取消');}catch(e){notify(e.message);}});
  on('applicationCancel','click',()=>{if(confirm('確定取消這筆申請？取消後將不列入本次抽籤。'))submit(0);});
  on('applicationCopy','click',()=>navigator.clipboard.writeText(draft.token).then(()=>{document.getElementById('applicationCopy').textContent='✓ 修改碼已複製';notify('修改碼已複製');}).catch(()=>notify('請選取並複製修改碼')));
- on('applicationNext','click',()=>{draft={...draft,household:'',resident:'',relationship:'',quantity:0,token:'',editing:false,consent:false,authorized:false};receipt=null;redraw();});
+ on('applicationNext','click',()=>{draft={...draft,household:'',resident:'',relationship:'',quantity:0,token:'',editing:false,consent:false,authorized:false};receipt=null;redraw({pageLoading:false});});
 }
 export function renderReviewCards(rows,phase,hs=[]){
  if(!rows.length)return '<p class="note">目前沒有符合此篩選條件的申請。</p>';
