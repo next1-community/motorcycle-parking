@@ -5,7 +5,7 @@ export async function mountReleaseEntry(root,rpc){
  link.innerHTML='<span class="module-label"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>版本更新紀錄</span><span aria-hidden="true">→</span>';grid.append(link);
 }
 
-export const APP_VERSION='1.1.0';
+export const APP_VERSION='1.1.1';
 export const canViewReleaseHistory=role=>role==='system_admin';
 const categories={
  new:{label:'新增功能',path:'M12 8v8M8 12h8',circle:true},
