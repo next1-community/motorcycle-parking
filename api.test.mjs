@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {config} from './config.js';
+import {config} from './testing/config.js';
 const enabled=process.env.NEXT1_ALLOW_LIVE_REGISTRATION==='1';
 test('explicitly authorized live registration fixture',{skip:!enabled},async()=>{
+ assert.equal(new URL(config.url).hostname,'hhuzbripafzspeswplvx.supabase.co','Live fixtures must never target production');
+ assert.equal(process.env.NEXT1_TEST_PROJECT,'hhuzbripafzspeswplvx','Explicitly confirm the isolated test project');
  const household=process.env.NEXT1_TEST_HOUSEHOLD,token=process.env.NEXT1_TEST_CODE;
  assert.ok(household&&token,'Use a dedicated unregistered test household and its privately issued code');
  async function rpc(name,body={}){
