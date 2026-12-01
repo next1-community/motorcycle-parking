@@ -1,3 +1,4 @@
+import {peopleShell,mountPeople} from './people.mjs?v=20261201-people1';
 import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-map2';
 import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=1.0.0-rc.1.1';
 import {fetchPrivateAsset,validatePlan} from '../private-assets.mjs?v=20261130-private1';
@@ -7,7 +8,7 @@ import {renderApplication,mountApplication,mountReview} from './application-revi
 import {TERMS_TEXT, TERMS_VERSION, renderTerms, termsChanged} from './registration-terms.mjs?v=20261124';
 import {showVendors} from './vendors.js?v=contracts-reader2';
 import {showFinance} from './finance.js?v=portal-1';
-import {mountAccounts} from './accounts.js?v=1.0.0-rc.1.1';
+import {mountAccounts} from './accounts.js?v=20261201-people1';
 import {mountCalendar} from './calendar.js?v=portal-1';
 import {startReveal, revealPage} from './rank-reveal.js?v=10';
 import {renderPublicFlow} from '../public-flow.mjs?v=20261107-compact-roster';
@@ -191,6 +192,7 @@ function changeControls(event, lot) {
  return '<button id="editSpot">更改車位</button>';
 }
 function homeView(){
+ if(new URLSearchParams(location.hash.split("?")[1]||"").get("view")==="people")return peopleShell();
   if(mode==='cloud' && !state.is_admin)return loginView();
   if(location.hash==='#/parking?view=changes')return tenancyShell();
   if(location.hash==='#/home?view=releases')return releaseShell();
@@ -417,7 +419,7 @@ function showRegistrationQr() {
   }, {once:true});
   dialog.showModal();
 }
-function bind(){const ready=[];const track=promise=>ready.push(promise);const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+function bind(){const ready=[];const track=promise=>ready.push(promise);const peoplePage=document.querySelector(".people-page");if(peoplePage)track(mountPeople(peoplePage,rpc));const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
  const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
   if(entry)track(rpc('my_role',{},true).then(role=>{
