@@ -1,6 +1,6 @@
 import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=1.1.0';
-import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.1.1';
-import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261201-loading1';
+import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.1.2';
+import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=1.1.2';
 import {renderTerms} from './registration-terms.mjs?v=20261130-registration1';
 import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261130-private1';
 import {revokeSession} from './session-logout.mjs?v=20261130-security1';
@@ -11,7 +11,7 @@ import {mountAccounts} from './accounts.js?v=account-form-4';
 import {mountCalendar} from './calendar.js?v=portal-1';
 import {startReveal, revealPage} from './rank-reveal.js?v=10';
 import {renderPublicFlow} from './public-flow.mjs?v=20261107-compact-roster';
-import {renderRegistrationBoard} from './roster.mjs?v=admin-design-2';
+import {renderRegistrationBoard} from './roster.mjs?v=1.1.2';
 import {filterArchive,demoArchive,renderHistory} from './history.mjs?v=20261107-admin-1';
 const testing = location.pathname.replace(/\/$/, '').endsWith('/testing');
 const {config} = await import('./config.js');
