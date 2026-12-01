@@ -4,7 +4,7 @@ import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mj
 import {fetchPrivateAsset,validatePlan} from '../private-assets.mjs?v=20261130-private1';
 import {beginLoginProgress} from './login-progress.mjs?v=20261130-1';
 import {revokeSession} from '../session-logout.mjs?v=20261130-dialog2';
-import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261201-loading1';
+import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261201-registration2';
 import {TERMS_TEXT, TERMS_VERSION, renderTerms, termsChanged} from './registration-terms.mjs?v=20261124';
 import {showVendors} from './vendors.js?v=contracts-reader2';
 import {showFinance} from './finance.js?v=portal-1';
