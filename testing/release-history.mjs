@@ -8,7 +8,7 @@ const categories={
  other:{label:'更新內容',path:'M5 7h14M5 12h14M5 17h14'}
 };
 export function changeCategory(change){
- if(change&&typeof change==='object' && categories[change.category])return change.category;
+ if(change&&change && typeof change==='object' && categories[change.category])return change.category;
  const text=typeof change==='string'?change:change?.text||'';
  if(/權限|驗證|安全|登入|角色|回傳|核對資訊|高權限/.test(text))return 'security';
  if(/修正|修復|跑版|錯誤/.test(text))return 'fixed';
