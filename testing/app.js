@@ -1,4 +1,4 @@
-import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-1';
+import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-map2';
 import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=1.0.0-rc.1.1';
 import {fetchPrivateAsset,validatePlan} from '../private-assets.mjs?v=20261130-private1';
 import {beginLoginProgress} from './login-progress.mjs?v=20261130-1';
@@ -341,6 +341,16 @@ async function calendarRequest(query, entry, method=entry?'POST':'GET') {
   if(modifying && (await response.json()).length!==1) throw Error('記事已異動');
   return method==='GET' ? response.json() : null;
 }
+async function mountTenancyMap(root){
+ try{
+  await loadPrivatePlan();if(!root.isConnected)return;
+  await mountTenancy(root,rpc,{renderPlan:rows=>{
+   const staging=document.createElement('div');
+   staging.innerHTML=renderMap({event:{},lots:rows.filter(r=>r.household)},{plan:privatePlan});
+   return staging.querySelector('.parking-diagram').outerHTML;
+  }});
+ }catch(e){if(root.isConnected){const box=root.querySelector('.tenancy-content');box.textContent=e.message||'無法載入平面圖，請重新整理。';box.setAttribute('role','alert');}}
+}
 function bindArchivePlan(panel) {
   const body=panel.querySelector('.archive-plan-body');
   async function showPlan(){
@@ -348,6 +358,11 @@ function bindArchivePlan(panel) {
     body.dataset.loaded='loading';
     body.textContent='正在讀取 2026 年度選位結果…';
     try {
+      const role=await rpc('my_role',{},true);
+      if(['manager','system_admin'].includes(role)){
+       body.innerHTML='<div class="tenancy-page"><div class="tenancy-content" role="status">正在讀取目前車位使用資料…</div></div>';
+       await mountTenancyMap(body.querySelector('.tenancy-page'));body.dataset.loaded='ready';return;
+      }
       await loadPrivatePlan();
       const data=await rpc('history',{p_year:2026,p_household:'',p_spot:null},true);
       const records=new Map(data.rows.map(row=>[row.spot,row]));
@@ -402,7 +417,7 @@ function showRegistrationQr() {
   }, {once:true});
   dialog.showModal();
 }
-function bind(){const ready=[];const track=promise=>ready.push(promise);const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancy(tenancyPage,rpc));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+function bind(){const ready=[];const track=promise=>ready.push(promise);const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
  const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
   if(entry)track(rpc('my_role',{},true).then(role=>{
