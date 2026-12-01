@@ -1,13 +1,9 @@
-# Production UI rollout — 2026-11-23
+# 正式站發布作業
 
-The production root now uses the community portal interface from `testing/`, with adjusted root-relative assets and a separate preparation policy. `testing/` and both existing connection configurations are unchanged.
+以 CHANGELOG.md、頁尾版本與資料庫 release_entries 為版本紀錄。正式站與 testing/ 分別使用自己的 config.js；不得互相覆蓋設定或匯入測試登記資料。
 
-This release updates static code only. No SQL migration, data import, account provisioning, storage upload or business-data modification is part of deployment.
+本次 v1.1.3 僅同步已驗證的程式修正與公開操作文件，不修改住戶登記、年度設定、角色或平面圖內容。正式人員、財務、帳號管理及抽籤寫入仍依既有發布限制。
 
-Production keeps its existing Supabase project. Login and existing authorized snapshot/history reads remain available. Finance, vendors/renewals, rules, calendar and account management display preparation notices until their backend is provisioned. Resident registration, projection and annual drawing actions are also held pending backend compatibility/security verification. Demo mode is not exposed in production.
+驗證：離線回歸及瀏覽器確認住戶申請入口、管理員登入、平面圖、核對草稿保留與分頁隔離。線上送件測試未執行，不得計入通過數量。
 
-`release-policy.mjs` is a frontend rollout gate, **not** a database authorization boundary. Existing database permissions remain unchanged. Before opening registration, deploy and verify the household-code authorization migration; do not treat frontend gating as protection of the old RPC endpoints.
-
-Validation: `node --test release-policy.test.mjs engine.test.mjs`; module syntax/import checks; unchanged production configuration and testing tree; Chrome login and registration preparation view checks. Authenticated production acceptance requires an existing production account.
-
-Rollback: restore the changed root files from commit `3ef725df3d74276e835b0b910a29e48c75db93e2` (or revert this release commit), retaining `testing/` and configuration. Database rollback is not needed for this code-only release.
+回復方式：以發布前 Git commit 還原本次變更檔案，保留正式 config.js 及業務資料。版本紀錄應記錄後續修正或回復，不刪除歷史。

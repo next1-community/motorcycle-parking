@@ -5,7 +5,7 @@ export async function mountReleaseEntry(root,rpc){
  link.innerHTML='<span class="module-label"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>版本更新紀錄</span><span aria-hidden="true">→</span>';grid.append(link);
 }
 
-export const APP_VERSION='1.1.2';
+export const APP_VERSION='1.1.3';
 export const canViewReleaseHistory=role=>role==='system_admin';
 const categories={
  new:{label:'新增功能',path:'M12 8v8M8 12h8',circle:true},
@@ -15,8 +15,8 @@ const categories={
  other:{label:'更新內容',path:'M5 7h14M5 12h14M5 17h14'}
 };
 export function changeCategory(change){
- if(typeof change==='object' && categories[change.category])return change.category;
- const text=typeof change==='string'?change:change.text||'';
+ if(change && typeof change==='object' && categories[change.category])return change.category;
+ const text=typeof change==='string'?change:change?.text||'';
  if(/權限|驗證|安全|登入|角色|回傳|核對資訊|高權限/.test(text))return 'security';
  if(/修正|修復|跑版|錯誤/.test(text))return 'fixed';
  if(/新增|可協助|首次/.test(text))return 'new';
@@ -48,7 +48,7 @@ export async function mountReleaseHistory(root,rpc){
    const title=element('h2','',release.title),list=element('ul','release-changes');
    for(const change of release.changes){
     const item=element('li','release-change');
-    const text=(typeof change==='string'?change:change.text).replace(/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}\s+/,'');
+    const text=(typeof change==='string'?change:change?.text||'').replace(/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}\s+/,'');
     const body=element('div','release-change-body');
     if(text.startsWith('資料庫權限補強：')){
      body.append(element('strong','','資料庫權限補強'));

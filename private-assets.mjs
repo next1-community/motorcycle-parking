@@ -18,6 +18,10 @@ export function validatePlan(data) {
   }
   const doc=new DOMParser().parseFromString(data.svg.includes('xmlns=')?data.svg:data.svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '),'image/svg+xml');
   if(doc.querySelector('parsererror')||doc.documentElement.localName!=='svg')throw Error('平面圖格式錯誤');
+  const walker=doc.createTreeWalker(doc,0xFFFFFFFF);
+  while(walker.nextNode()){
+    if(![1,3].includes(walker.currentNode.nodeType))throw Error('平面圖包含不支援的節點');
+  }
   const tags=new Set(['svg','g','path','rect','defs','pattern','text','polygon']);
   const attributes=new Set(['class','viewBox','role','aria-label','id','width','height','patternUnits','d','stroke','stroke-width','x','y','transform','points']);
   for(const node of [doc.documentElement,...doc.documentElement.querySelectorAll('*')]){
