@@ -124,6 +124,7 @@ let loadGeneration=0;
 async function load(render=true){
  const generation=++loadGeneration,requestedHash=location.hash;polling=true;
  try{
+  if(mode!=='demo'&&testing&&!session&&['home','parking','admin'].includes(route())){state=null;healthy=true;connectionError='';return;}
   if(mode==='demo'){const d=JSON.parse(localStorage.getItem(demoKey)||'null')||demoSeed();d.event.rules_version=VERSION;d.event.rules_text=rules;accept(d);}
   else if(!testing||route()!=='display'){
    const resident=route()==='register';const snapshot=resident?await rpc('registration_info'):await rpc('snapshot',{},true);
