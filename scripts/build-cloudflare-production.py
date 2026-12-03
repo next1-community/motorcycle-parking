@@ -8,7 +8,7 @@ if OUT.exists():
     shutil.rmtree(OUT)
 SITE = OUT / 'motorcycle-parking'
 SITE.mkdir(parents=True)
-files = "accounts.js app.js application-review.mjs calendar.css calendar.js community-exterior.jpg community-lobby.jpg config.js draw-scene.css draw-scene.js engine.mjs finance.css finance.js history.mjs index.html login-progress.mjs logo.jpg map.mjs next1-community-share-v2.png parking-changes.css parking-changes.mjs portal.css private-assets.mjs private-map.mjs public-flow.mjs rank-reveal.css rank-reveal.js register.html registration-terms.mjs release-history.css release-history.mjs release-policy.mjs resident-registration-v2.png roster.mjs session-logout.mjs style.css vendors.js".split()
+files = "accounts.js app.js application-review.mjs calendar.css calendar.js community-exterior.jpg community-lobby.jpg config.js draw-scene.css draw-scene.js engine.mjs finance.css finance.js history.mjs index.html login-progress.mjs logo.jpg map.mjs next1-community-share-v2.png parking-changes.css parking-changes.mjs portal.css private-assets.mjs private-map.mjs public-flow.mjs rank-reveal.css rank-reveal.js register.html registration-terms.mjs release-history.css release-history.mjs release-policy.mjs resident-registration-v2.png roster.mjs roster-export.mjs session-logout.mjs style.css vendors.js".split()
 for name in files:
     shutil.copy2(ROOT / name, SITE / name)
 for name in ['index.html', 'register.html']:
