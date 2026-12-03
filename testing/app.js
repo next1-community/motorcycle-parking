@@ -1,4 +1,4 @@
-import {peopleShell,mountPeople} from './people.mjs?v=20261203-people2';
+import {peopleShell,mountPeople} from './people.mjs?v=20261203-binding1';
 import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-review3';
 import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=20261201-review3';
 import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261201-review3';
