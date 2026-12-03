@@ -1,7 +1,7 @@
 // Private bytes stay in memory; never put bearer tokens or signed URLs in links.
 export async function fetchPrivateAsset(config, token, name) {
   if(!token)throw Error('請登入後查看社區內部資料。');
-  if(!['parking-layout.json','parking-plan.jpg','original-parking-rules.pdf'].includes(name))throw Error('不支援的檔案');
+  if(!['parking-layout.json','parking-plan.jpg','original-parking-rules.pdf','roster-template.jpg'].includes(name))throw Error('不支援的檔案');
   const response=await fetch(config.url+'/storage/v1/object/authenticated/community-private/'+name,{
     headers:{apikey:config.key,Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)
   });
