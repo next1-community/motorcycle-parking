@@ -45,3 +45,7 @@
 .directory-person .person-term button{background:#e2eee7!important;border-radius:8px;padding:6px 12px!important}
 .directory-person .person-add-term{margin:6px 0 0}
 @media(max-width:600px){.staff-counts{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:6px}.staff-counts div{padding:8px}.staff-board header,.staff-board footer{padding:12px}.staff-counts dt{font-size:13px}}
+.people-page .directory-person .staff-edit{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;margin-left:auto;min-height:44px;padding:6px 12px!important;background:white!important;border:1px solid #b9cfc3!important;border-radius:9px;color:#26584a;font:600 14px/1.4 inherit;white-space:nowrap}
+.staff-edit::before{content:"✎";font-size:16px}
+.directory-person .person-term>div{align-items:center;flex-wrap:wrap}
+.directory-person .person-heading{flex-wrap:wrap}
