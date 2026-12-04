@@ -28,3 +28,20 @@
 .people-page .person-term button,.people-page .person-add-term{min-height:44px}
 .people-page .people-tools{align-items:end;display:grid;grid-template-columns:minmax(140px,360px) minmax(105px,180px);margin:20px 0}
 @media(max-width:600px){.people-page .people-hero{align-items:center;gap:8px}.people-page .people-hero button{padding:10px!important;white-space:nowrap}.people-page .people-tabs{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:0}.people-page .people-tabs button{padding:8px 3px!important;min-height:44px}.people-page .people-tabs small{margin-left:2px}.people-page .people-tools label:first-child{min-width:0}.people-page .people-tools{gap:8px}}
+
+.staff-board{margin:16px 0;background:white;border:1px solid #c7d8d1;border-radius:16px;overflow:hidden;color:#20473f}
+.staff-board header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:#e7f1eb}
+.staff-board header h2{font-size:19px;line-height:1.4;margin:0;color:#20473f}
+.staff-board header span{font-weight:700;white-space:nowrap}
+.staff-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));margin:0;padding:14px 18px;gap:8px}
+.staff-counts div{background:#f5f8f5;border-radius:8px;padding:10px 12px}
+.staff-counts dt{font-size:14px;font-weight:600}
+.staff-counts dd{font-size:23px;font-weight:700;margin:4px 0 0;line-height:1.2}
+.staff-counts small{font-size:12px;margin-left:4px;font-weight:400}
+.staff-board footer{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;border-top:1px solid #e0e8e2;padding:10px 20px;font-size:13px;line-height:1.6;background:white;color:#4b635b}
+.people-page .directory-person{border:1px solid #c7d8d1;border-radius:16px;padding:16px}
+.directory-person .person-term{background:#f4f7f4;border:0;border-radius:10px;padding:12px 14px;margin-top:12px}
+.directory-person .person-term p{margin:4px 0;color:#50645d}
+.directory-person .person-term button{background:#e2eee7!important;border-radius:8px;padding:6px 12px!important}
+.directory-person .person-add-term{margin:6px 0 0}
+@media(max-width:600px){.staff-counts{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:6px}.staff-counts div{padding:8px}.staff-board header,.staff-board footer{padding:12px}.staff-counts dt{font-size:13px}}
