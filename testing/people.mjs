@@ -17,7 +17,7 @@ export async function mountPeople(root,rpc,issueRelief){
    const positions=committee?titles:['早班','晚班','機動班'];
    const unit=committee?'席':'位';
    const entries=positions.map(title=>`<div><dt>${title}</dt><dd>${title==='委員'?3:1}<small>${unit}</small></dd></div>`).join('');
-   return `<section class="staff-board"><header><h2>${committee?'管理委員會正式編制':'保全班別'}</h2><span>${committee?'共 7 席':'共 3 位'}</span></header><dl class="staff-counts">${entries}</dl>${committee?'<footer><b>選區名額</b><span>A 至 E 棟各 1 席 · F、G、H 棟合計 1 席 · 店面 1 席</span><b>候補委員</b><span>得另設 7 名</span></footer>':''}</section>`;
+   return `<section class="staff-board"><header><h2>${committee?'管理委員會正式編制':'保全班別'}</h2><span>${committee?'共 7 席':'共 3 位'}</span></header><dl class="staff-counts">${entries}</dl></section>`;
 
  }
  function render(){
