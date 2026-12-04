@@ -61,3 +61,8 @@
 .account-card .people-muted{margin:0}
 @container (max-width:340px){.account-card [data-plan-slot]{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:360px){.people-page .people-tools{grid-template-columns:minmax(0,1fr)}.people-page .people-tools input,.people-page .people-tools select{box-sizing:border-box;width:100%;min-width:0}}
+
+.people-dialog .people-select-wrap{position:relative;display:block;min-width:0}
+.people-dialog .people-select-wrap select{appearance:none;-webkit-appearance:none;display:block;padding-inline-end:42px;background-image:none}
+.people-select-wrap::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid #28564b;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+@media(forced-colors:active){.people-dialog .people-select-wrap select{appearance:auto}.people-select-wrap::after{display:none}}
