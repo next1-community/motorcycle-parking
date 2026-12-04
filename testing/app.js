@@ -220,24 +220,9 @@ function changeControls(event, lot) {
  if (editingRank === lot.rank) return '<p>請點選右側可用車格，原車位會保留至確認更改。</p><button id="cancelEdit">取消更改</button>';
  return '<button id="editSpot">更改車位</button>';
 }
-async function mountReliefIssue(panel) {
- const status=panel.querySelector('[role=status]'),button=panel.querySelector('button');
- try {
-   const rows=await rpc('relief_assignee',{},true);
-   if(rows.length!==1){status.textContent='目前沒有可核發的唯一有效配發。';return;}
-   status.textContent='GUARD03 · '+rows[0].person_name;
-   button.disabled=false;
-   button.onclick=async()=>{
-     if(!window.confirm('確定為 '+rows[0].person_name+' 核發啟用碼？重新核發會收回先前的登入權限。'))return;
-     button.disabled=true;
-     try{const result=await reliefRequest('issue',{assignmentId:rows[0].assignment_id});window.alert('啟用碼：'+result.code+'（10 分鐘內有效）');}
-     catch(e){status.textContent=e.message;}finally{button.disabled=false;}
-   };
- } catch(e){status.textContent=e.message;}
-}
 function homeView(){
  if(mode==='cloud' && !state.is_admin)return loginView();
- if(location.hash==='#/home?view=relief-issue')return '<section class="card" id="reliefIssue"><a href="#/home">← 管理首頁</a><h1>機動班帳號核發</h1><p role="status">正在查詢目前配發…</p><button type="button" class="primary" disabled>核發機動班啟用碼</button></section>';
+ if(location.hash==='#/home?view=relief-issue')return peopleShell();
  if(new URLSearchParams(location.hash.split("?")[1]||"").get("view")==="people")return peopleShell();
   if(location.hash==='#/parking?view=changes')return tenancyShell();
   if(location.hash==='#/home?view=releases')return releaseShell();
@@ -472,15 +457,12 @@ function showRegistrationQr() {
   dialog.showModal();
 }
 function bind(){const ready=[];const track=promise=>ready.push(promise);const peoplePage=document.querySelector(".people-page");if(peoplePage)track(mountPeople(peoplePage,rpc,id=>reliefRequest('issue',{assignmentId:id})));const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
- const reliefPanel=document.querySelector('#reliefIssue');
- if(reliefPanel)track(mountReliefIssue(reliefPanel));
  const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
   if(entry)track(rpc('my_role',{},true).then(role=>{
     const links = ['manager','committee','system_admin'].includes(role)
       ? [['finance','▥','社區財務'],['vendors','▤','廠商與合約']] : [];
     if (['manager','committee','system_admin','security'].includes(role)) links.push(['rules','▤','規約查詢']);
-    if(['manager','system_admin'].includes(role))links.push(['relief-issue','▤','機動班帳號核發']);
     const cards = links.map(([view,icon,label]) => `<a class="home-module module-entry" href="${location.pathname}${location.search}#/home?view=${view}"><span class="module-label"><i aria-hidden="true">${icon}</i>${label}</span><span aria-hidden="true">→</span></a>`).join('');
     entry.innerHTML = '<h2 class="home-section-heading">社區營運</h2><div class="home-grid">'+cards+'</div>';
   }).catch(()=>{entry.textContent='無法讀取功能權限，請重新整理後重試。';}));

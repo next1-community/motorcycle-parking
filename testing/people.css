@@ -12,3 +12,19 @@
 .people-dialog-actions .people-primary:hover:not(:disabled){background:#115341!important;border-color:#115341!important}
 .people-dialog button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){.people-dialog-actions button{flex:1;min-width:0}}
+
+/* Personnel directory */
+.people-page .people-hero{padding:clamp(22px,4vw,48px) 0 24px;align-items:end}
+.people-page .people-eyebrow{font-size:14px;letter-spacing:.08em;margin:0 0 9px;color:#52685e}
+.people-page .people-hero h1{font-size:clamp(27px,4vw,48px);margin:0;letter-spacing:-.045em}
+.people-page .people-tabs{gap:4px;padding:12px 0;border-bottom:1px solid #c8d7cc}
+.people-page .people-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start;gap:16px}
+.people-page .person-card{border-radius:12px;border-top:3px solid #416c60;padding:20px;box-shadow:none}
+.people-page .person-card:hover{transform:none}
+.person-heading{display:flex;align-items:center;gap:12px}
+.person-heading .person-avatar{background:#e7eee5;border-radius:50%;width:40px;height:40px;font-size:19px;flex:none}
+.people-page .person-heading h2{margin:0!important;font-size:22px!important}
+.people-page .person-term{margin-top:16px;padding-top:16px}
+.people-page .person-term button,.people-page .person-add-term{min-height:44px}
+.people-page .people-tools{align-items:end;display:grid;grid-template-columns:minmax(140px,360px) minmax(105px,180px);margin:20px 0}
+@media(max-width:600px){.people-page .people-hero{align-items:center;gap:8px}.people-page .people-hero button{padding:10px!important;white-space:nowrap}.people-page .people-tabs{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:0}.people-page .people-tabs button{padding:8px 3px!important;min-height:44px}.people-page .people-tabs small{margin-left:2px}.people-page .people-tools label:first-child{min-width:0}.people-page .people-tools{gap:8px}}
