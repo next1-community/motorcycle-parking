@@ -4,13 +4,35 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const date=v=>v?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v.length===10?v+'T00:00:00+08:00':v)).replaceAll('-','/'):'未設定';
 const stamp=v=>v?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(v)).replaceAll('-','/'):'未設定';
 const titles=['主任委員','副主任委員','財務委員','監察委員','委員'];
+function sampleRoster(){
+ const seats=[
+   ['主任委員','林安禾','215-8F'],['副主任委員','陳庭宇','217-9F'],
+   ['財務委員','吳予晴','219-6F'],['監察委員','許明岳','221-3F'],
+   ['委員','周若青','223-5F'],['委員','李其恩','225-4F'],['委員','鄭知遠','225-1-3F'],
+   ['早班','江晨安'],['晚班','方夜平'],['機動班','高承宇']
+ ];
+ const people=[],terms=[];
+ seats.forEach(([title,name,household],index)=>{
+   const kind=household?'committee':'security';
+   const currentId='sample-'+index;
+   const formerId='former-'+index;
+   const predecessors=['葉清和','何思齊','徐立文','潘宜庭','洪雅竹','蘇晴川','邱以寧','馬朝暉','郭星宇','趙明軒'];
+   people.push({id:currentId,kind,name},{id:formerId,kind,name:predecessors[index]});
+   for(const year of [2024,2025,2026]){
+     const person_id=year===2026||(year===2025&&index===0)?currentId:formerId;
+     terms.push({id:currentId+'-'+year,person_id,title,year,household,starts:year+'-01-01',ends:year+'-12-31'});
+   }
+ });
+ return {people,terms};
+}
 export function peopleShell(){return '<section class="people-page"><a href="#/home">← 管理首頁</a><div class="people-root" aria-live="polite">正在載入人員與帳號…</div></section>';}
 export async function mountPeople(root,rpc,issueRelief){
  const params=new URLSearchParams(location.hash.split('?')[1]);
  const accounts=params.get('panel')==='accounts'||params.get('view')==='relief-issue';
+ const sample=!accounts&&params.get('sample')==='1';
  let data,tab=accounts?'accounts':'committee',search='',year='',busy=false;
  const host=root.querySelector('.people-root');
- async function load(){try{const [people,access]=await Promise.all([rpc('people_read',{},true),rpc('people_bindings',{},true)]);data={...people,...access};if(root.isConnected)render();}catch(e){host.replaceChildren();const p=document.createElement('p');p.role='alert';p.textContent=e.message||'讀取失敗';host.append(p);}}
+ async function load(){if(sample){data=sampleRoster();render();return;}try{const [people,access]=await Promise.all([rpc('people_read',{},true),rpc('people_bindings',{},true)]);data={...people,...access};if(root.isConnected)render();}catch(e){host.replaceChildren();const p=document.createElement('p');p.role='alert';p.textContent=e.message||'讀取失敗';host.append(p);}}
  const person=id=>data.people.find(p=>p.id===id),term=id=>data.terms.find(t=>t.id===id);
  function householdLabel(id){return id.replace(/-(\d+)F$/,' 號 $1 樓');}
  function householdField(value=''){
@@ -18,6 +40,7 @@ export async function mountPeople(root,rpc,issueRelief){
  }
  function termRow(t){
    const p=person(t.person_id);
+   if(sample)return `<section class="person-term"><div><b>${esc(p.name)}</b><small>${esc(t.year)} 年度</small></div><p>${t.household?esc(householdLabel(t.household))+' · ':''}${date(t.starts)} 至 ${date(t.ends)}</p></section>`;
    return `<section class="person-term"><div><b>${esc(p.name)}${p.kind==='committee'?' · '+(t.household?esc(householdLabel(t.household)):'戶別待補'):''}</b><small>${esc(t.year)} 年度</small><button class="staff-edit" data-edit-term="${esc(t.id)}">修改</button></div><p>${date(t.starts)} 至 ${t.ends?date(t.ends):'持續任職'}</p><details><summary>人員資料</summary><button data-rename="${esc(p.id)}">修改姓名</button> <a href="#/home?view=people&amp;panel=accounts&amp;term=${encodeURIComponent(t.id)}">查看登入帳號</a></details></section>`;
  }
  function roleCards(){
@@ -25,7 +48,7 @@ export async function mountPeople(root,rpc,issueRelief){
    const roles=committee?[...titles]:['早班','晚班','機動班'];
    const terms=data.terms.filter(t=>person(t.person_id)?.kind===tab);
    if(!committee&&terms.some(t=>t.title==='保全人員'))roles.push('保全人員');
-   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
+   const today=sample?'2026-12-07':new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
    const matches=t=>(!year||String(t.year)===year)&&person(t.person_id).name.includes(search);
    const filtered=!!(search||year);
    const cards=roles.map(title=>{
@@ -39,13 +62,13 @@ export async function mountPeople(root,rpc,issueRelief){
      const seats=title==='委員'?3:1;
      const legacy=title==='保全人員';
      const vacancy=seats-all.filter(current).length;
-     return `<article class="person-card directory-person"><div class="person-heading"><h2>${title}</h2><small>${legacy?'待確認班別':seats+(committee?' 席':' 位')}</small></div><p class="people-muted">${filtered?'符合條件的現任 '+active.length+' 人':active.length?'現任 '+active.length+' 人'+(vacancy>0&&!legacy?' · 缺額 '+vacancy+' 席':''):'目前出缺'}</p>${active.map(termRow).join('')}${past.length?`<details ${filtered?'open':''}><summary>歷任紀錄（${past.length}）</summary>${past.map(termRow).join('')}</details>`:''}${future.length?`<details><summary>其他已登錄任期（${future.length}）</summary>${future.map(termRow).join('')}</details>`:''}${legacy?'':`<button class="person-add-term" data-position="${title}">＋ 新增任職</button>`}</article>`;
+     return `<article class="person-card directory-person"><div class="person-heading"><h2>${title}</h2><small>${legacy?'待確認班別':seats+(committee?' 席':' 位')}</small></div><p class="people-muted">${filtered?'符合條件的現任 '+active.length+' 人':active.length?'現任 '+active.length+' 人'+(vacancy>0&&!legacy?' · 缺額 '+vacancy+' 席':''):'目前出缺'}</p>${active.map(termRow).join('')}${past.length?`<details ${filtered?'open':''}><summary>歷任紀錄（${past.length}）</summary>${sample?[...new Set(past.map(t=>t.year))].map(y=>{const records=past.filter(t=>t.year===y);return `<details ${filtered?'open':''}><summary>${y} 年度 · ${records.length} 筆</summary>${records.map(termRow).join('')}</details>`;}).join(''):past.map(termRow).join('')}</details>`:''}${future.length?`<details><summary>其他已登錄任期（${future.length}）</summary>${future.map(termRow).join('')}</details>`:''}${legacy||sample?'':`<button class="person-add-term" data-position="${title}">＋ 新增任職</button>`}</article>`;
    }).join('');
    const unassigned=data.people.filter(p=>p.kind===tab&&!year&&p.name.includes(search)&&!terms.some(t=>t.person_id===p.id));
    return `<div class="people-grid">${cards||'<p>沒有符合條件的任職紀錄。</p>'}</div>${unassigned.length?`<details><summary>尚無任職紀錄的人員（${unassigned.length}）</summary>${unassigned.map(p=>`<p>${esc(p.name)} <button data-rename="${esc(p.id)}">修改姓名</button></p>`).join('')}</details>`:''}`;
  }
  function render(){
- host.innerHTML=`<header class="people-hero"><div><p class="people-eyebrow">系統管理</p><h1>${accounts?'登入帳號管理':'人員名冊'}</h1></div>${accounts?'':'<button class="people-primary" data-new>＋ 新增人員</button>'}</header>${accounts?'':`<nav class="people-tabs" aria-label="人員分類"><button data-tab="committee" aria-pressed="${tab==='committee'}">社區委員 <small>${data.people.filter(p=>p.kind==='committee').length}</small></button><button data-tab="security" aria-pressed="${tab==='security'}">保全人員 <small>${data.people.filter(p=>p.kind==='security').length}</small></button></nav>`}<div class="people-tools"><label>搜尋姓名<input type="search" value="${esc(search)}" placeholder="輸入人員姓名" data-search></label><label>任職年度<select data-year><option value="">全部年度</option>${[...new Set(data.terms.map(t=>t.year))].sort((a,b)=>b-a).map(y=>`<option ${String(y)===year?'selected':''}>${y}</option>`).join('')}</select></label></div>${accounts&&params.has('term')?'<a href="#/home?view=people&amp;panel=accounts">顯示全部固定帳號</a>':''}${accounts?accountView():roleCards()}`;
+ host.innerHTML=`<header class="people-hero"><div><p class="people-eyebrow">系統管理</p><h1>${accounts?'登入帳號管理':'人員名冊'}</h1></div>${accounts||sample?'':'<button class="people-primary" data-new>＋ 新增人員</button>'}</header>${accounts?'':sample?'<p>建檔示範 · 虛構資料 · 以 2026/12/07 為準　<a href="#/home?view=people">返回人員名冊</a></p>':'<p><a href="#/home?view=people&amp;sample=1">查看建檔示範</a></p>'}${accounts?'':`<nav class="people-tabs" aria-label="人員分類"><button data-tab="committee" aria-pressed="${tab==='committee'}">社區委員 <small>${data.people.filter(p=>p.kind==='committee').length}</small></button><button data-tab="security" aria-pressed="${tab==='security'}">保全人員 <small>${data.people.filter(p=>p.kind==='security').length}</small></button></nav>`}<div class="people-tools"><label>搜尋姓名<input type="search" value="${esc(search)}" placeholder="輸入人員姓名" data-search></label><label>任職年度<select data-year><option value="">全部年度</option>${[...new Set(data.terms.map(t=>t.year))].sort((a,b)=>b-a).map(y=>`<option ${String(y)===year?'selected':''}>${y}</option>`).join('')}</select></label></div>${accounts&&params.has('term')?'<a href="#/home?view=people&amp;panel=accounts">顯示全部固定帳號</a>':''}${accounts?accountView():roleCards()}`;
  host.querySelectorAll('[data-position]').forEach(b=>b.onclick=()=>addTerm(b.dataset.position));
 
  host.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});host.querySelector('[data-search]').onchange=e=>{search=e.target.value.trim();render();};host.querySelector('[data-year]').onchange=e=>{year=e.target.value;render();};host.querySelector('[data-new]')?.addEventListener('click',addPerson);host.querySelector('[data-empty-add]')?.addEventListener('click',addPerson);
