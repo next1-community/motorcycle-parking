@@ -1,3 +1,4 @@
+import {showActivationNotice} from './activation-notice.mjs';
 import {households} from '../engine.mjs';
 import {assignmentStatus,validatePeriod,termEndExclusive} from './people-dates.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -84,9 +85,18 @@ export async function mountPeople(root,rpc,issueRelief){
    dialog('修改任職資料',`<label>${committee?'職稱':'班別'}<select name="title">${options}</select></label>${committee?householdField(t.household):''}<div class="people-form-grid"><label>任期開始日<input type="date" name="starts" required value="${esc(t.starts)}"></label><label>任期結束日<input type="date" name="ends" ${committee?'required':''} value="${esc(t.ends||'')}"></label></div>`,'edit_term',{id:t.id,original:{title:t.title,starts:t.starts,ends:t.ends||null,household:t.household||null}});
  });
  host.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>addTerm(b.dataset.person));host.querySelectorAll('[data-term]').forEach(b=>b.onclick=()=>assign(b.dataset.term));host.querySelectorAll('[data-close-assignment]').forEach(b=>b.onclick=()=>endAssignment(b.dataset.closeAssignment));host.querySelectorAll('[data-issue-relief]').forEach(button=>button.onclick=async()=>{
-   if(!window.confirm('核發新碼會收回此機動班帳號先前的登入權限。確定核發？'))return;
+   if(!window.confirm('核發新碼會收回此固定帳號先前的登入權限。確定核發？'))return;
    button.disabled=true;
-   try{const {code}=await issueRelief(button.dataset.issueRelief,button.dataset.slot);window.alert(button.dataset.slot+' 啟用碼：'+code+'（10 分鐘內有效）');await load();}
+   try {
+     const account=button.dataset.slot;
+     const slot=data.slots.find(item=>item.code===account);
+     const title=slot?.role==='security' && !slot.title.includes('保全') ? slot.title+'保全' : slot?.title||account;
+     const issuedAt=Date.now();
+     const result=await issueRelief(button.dataset.issueRelief,account);
+     const expiry=stamp(result.expires_at||result.expiresAt||new Date(issuedAt+600000).toISOString());
+     await load();
+     if(root.isConnected)showActivationNotice(root,title,account,result.code,expiry);
+   }
    catch(err){window.alert(err.message);}finally{button.disabled=false;}
  });host.querySelectorAll('[data-bind]').forEach(b=>b.onclick=()=>bindAccount(b.dataset.bind));host.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=()=>revokeBinding(b.dataset.revoke));
  }
