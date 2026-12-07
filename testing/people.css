@@ -66,3 +66,9 @@
 .people-dialog .people-select-wrap select{appearance:none;-webkit-appearance:none;display:block;padding-inline-end:42px;background-image:none}
 .people-select-wrap::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid #28564b;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 @media(forced-colors:active){.people-dialog .people-select-wrap select{appearance:auto}.people-select-wrap::after{display:none}}
+
+/* Align the year filter arrow with the other personnel selects. */
+.people-tools label:has(> select[data-year]){position:relative;min-width:0}
+.people-tools select[data-year]{appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:46px;box-sizing:border-box;padding-inline-end:40px;background-image:none}
+.people-tools label:has(> select[data-year])::after{content:"";position:absolute;right:18px;bottom:20px;width:7px;height:7px;box-sizing:border-box;border:solid #28564b;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+@media(forced-colors:active){.people-tools select[data-year]{appearance:auto}.people-tools label:has(> select[data-year])::after{display:none}}
