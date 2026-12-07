@@ -38,9 +38,9 @@ export async function mountPeople(root,rpc,issueRelief){
  function householdField(value=''){
    return `<label>代表戶別（選填）<select name="household"><option value="">戶別待補</option>${households.map(h=>`<option value="${esc(h.id)}" ${h.id===value?'selected':''}>${esc(householdLabel(h.id))}</option>`).join('')}</select></label>`;
  }
- function termRow(t){
+ function termRow(t,readOnly=false){
    const p=person(t.person_id);
-   if(sample)return `<section class="person-term"><div><b>${esc(p.name)}</b><small>${esc(t.year)} 年度</small></div><p>${t.household?esc(householdLabel(t.household))+' · ':''}${date(t.starts)} 至 ${date(t.ends)}</p></section>`;
+   if(sample||readOnly)return `<section class="person-term"><div><b>${esc(t.term_name??p.name)}</b><small>${esc(t.year)} 年度</small></div><p>${p.kind==='committee'?(t.household?esc(householdLabel(t.household)):'戶別待補')+' · ':''}${date(t.starts)} 至 ${date(t.ends)}</p></section>`;
    return `<section class="person-term"><div><b>${esc(p.name)}${p.kind==='committee'?' · '+(t.household?esc(householdLabel(t.household)):'戶別待補'):''}</b><small>${esc(t.year)} 年度</small><button class="staff-edit" data-edit-term="${esc(t.id)}">修改</button></div><p>${date(t.starts)} 至 ${t.ends?date(t.ends):'持續任職'}</p><details><summary>人員資料</summary><button data-rename="${esc(p.id)}">修改姓名</button> <a href="#/home?view=people&amp;panel=accounts&amp;term=${encodeURIComponent(t.id)}">查看登入帳號</a></details></section>`;
  }
  function roleCards(){
@@ -49,7 +49,7 @@ export async function mountPeople(root,rpc,issueRelief){
    const terms=data.terms.filter(t=>person(t.person_id)?.kind===tab);
    if(!committee&&terms.some(t=>t.title==='保全人員'))roles.push('保全人員');
    const today=sample?'2026-12-07':new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
-   const matches=t=>(!year||String(t.year)===year)&&person(t.person_id).name.includes(search);
+   const matches=t=>(!year||String(t.year)===year)&&(t.term_name??person(t.person_id).name).includes(search);
    const filtered=!!(search||year);
    const cards=roles.map(title=>{
      const all=terms.filter(t=>t.title===title).sort((a,b)=>b.starts.localeCompare(a.starts));
@@ -62,7 +62,7 @@ export async function mountPeople(root,rpc,issueRelief){
      const seats=title==='委員'?3:1;
      const legacy=title==='保全人員';
      const vacancy=seats-all.filter(current).length;
-     return `<article class="person-card directory-person"><div class="person-heading"><h2>${title}</h2><small>${legacy?'待確認班別':seats+(committee?' 席':' 位')}</small></div><p class="people-muted">${filtered?'符合條件的現任 '+active.length+' 人':active.length?'現任 '+active.length+' 人'+(vacancy>0&&!legacy?' · 缺額 '+vacancy+' 席':''):'目前出缺'}</p>${active.map(termRow).join('')}${past.length?`<details ${filtered?'open':''}><summary>歷任紀錄（${past.length}）</summary>${sample?[...new Set(past.map(t=>t.year))].map(y=>{const records=past.filter(t=>t.year===y);return `<details ${filtered?'open':''}><summary>${y} 年度 · ${records.length} 筆</summary>${records.map(termRow).join('')}</details>`;}).join(''):past.map(termRow).join('')}</details>`:''}${future.length?`<details><summary>其他已登錄任期（${future.length}）</summary>${future.map(termRow).join('')}</details>`:''}${legacy||sample?'':`<button class="person-add-term" data-position="${title}">＋ 新增任職</button>`}</article>`;
+     return `<article class="person-card directory-person"><div class="person-heading"><h2>${title}</h2><small>${legacy?'待確認班別':seats+(committee?' 席':' 位')}</small></div><p class="people-muted">${filtered?'符合條件的現任 '+active.length+' 人':active.length?'現任 '+active.length+' 人'+(vacancy>0&&!legacy?' · 缺額 '+vacancy+' 席':''):'目前出缺'}</p>${active.map(t=>termRow(t)).join('')}${past.length?`<details ${filtered?'open':''}><summary>歷任紀錄（${past.length}）</summary>${[...new Set(past.map(t=>t.year))].sort((a,b)=>b-a).map(y=>{const records=past.filter(t=>t.year===y);return `<details ${filtered?'open':''}><summary>${y} 年度 · ${records.length} 筆</summary>${records.map(t=>termRow(t,true)).join('')}</details>`;}).join('')}</details>`:''}${future.length?`<details><summary>其他已登錄任期（${future.length}）</summary>${future.map(t=>termRow(t)).join('')}</details>`:''}${legacy||sample?'':`<button class="person-add-term" data-position="${title}">＋ 新增任職</button>`}</article>`;
    }).join('');
    const unassigned=data.people.filter(p=>p.kind===tab&&!year&&p.name.includes(search)&&!terms.some(t=>t.person_id===p.id));
    return `<div class="people-grid">${cards||'<p>沒有符合條件的任職紀錄。</p>'}</div>${unassigned.length?`<details><summary>尚無任職紀錄的人員（${unassigned.length}）</summary>${unassigned.map(p=>`<p>${esc(p.name)} <button data-rename="${esc(p.id)}">修改姓名</button></p>`).join('')}</details>`:''}`;
