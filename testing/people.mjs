@@ -26,6 +26,30 @@ function sampleRoster(){
  });
  return {people,terms};
 }
+function confirmIssue(root, title, account) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'issue-confirm';
+  dialog.setAttribute('aria-labelledby', 'issue-heading');
+  dialog.setAttribute('aria-describedby', 'issue-impact');
+  dialog.innerHTML = `<form method="dialog">
+    <h2 id="issue-heading">核發新的啟用碼？</h2>
+    <p class="issue-account"></p>
+    <p id="issue-impact">核發後，這個帳號目前的登入連線將會失效。請將新的啟用通知私訊交給本次配發人員。</p>
+    <div class="issue-actions">
+      <button value="cancel" autofocus>取消</button>
+      <button value="issue">核發啟用碼</button>
+    </div>
+  </form>`;
+  dialog.querySelector('.issue-account').textContent = title + ' · ' + account;
+  root.append(dialog);
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'issue');
+    }, {once: true});
+    dialog.showModal();
+  });
+}
 export function peopleShell(){return '<section class="people-page"><a href="#/home">← 管理首頁</a><div class="people-root" aria-live="polite">正在載入人員與帳號…</div></section>';}
 export async function mountPeople(root,rpc,issueRelief){
  const params=new URLSearchParams(location.hash.split('?')[1]);
@@ -85,12 +109,12 @@ export async function mountPeople(root,rpc,issueRelief){
    dialog('修改任職資料',`<label>${committee?'職稱':'班別'}<select name="title">${options}</select></label>${committee?householdField(t.household):''}<div class="people-form-grid"><label>任期開始日<input type="date" name="starts" required value="${esc(t.starts)}"></label><label>任期結束日<input type="date" name="ends" ${committee?'required':''} value="${esc(t.ends||'')}"></label></div>`,'edit_term',{id:t.id,original:{title:t.title,starts:t.starts,ends:t.ends||null,household:t.household||null}});
  });
  host.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>addTerm(b.dataset.person));host.querySelectorAll('[data-term]').forEach(b=>b.onclick=()=>assign(b.dataset.term));host.querySelectorAll('[data-close-assignment]').forEach(b=>b.onclick=()=>endAssignment(b.dataset.closeAssignment));host.querySelectorAll('[data-issue-relief]').forEach(button=>button.onclick=async()=>{
-   if(!window.confirm('核發新碼會收回此固定帳號先前的登入權限。確定核發？'))return;
    button.disabled=true;
    try {
      const account=button.dataset.slot;
      const slot=data.slots.find(item=>item.code===account);
      const title=slot?.role==='security' && !slot.title.includes('保全') ? slot.title+'保全' : slot?.title||account;
+     if (!await confirmIssue(root,title,account) || !button.isConnected) return;
      const issuedAt=Date.now();
      const result=await issueRelief(button.dataset.issueRelief,account);
      const expiry=stamp(result.expires_at||result.expiresAt||new Date(issuedAt+600000).toISOString());
