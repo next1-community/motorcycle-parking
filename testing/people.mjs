@@ -26,6 +26,16 @@ function sampleRoster(){
  });
  return {people,terms};
 }
+const isOpen=a=>!a.closed_at&&(!a.ends||Date.parse(a.ends)>Date.now());
+function issueProblem(root,status){
+ const d=document.createElement('dialog');
+ d.className='issue-confirm';
+ d.setAttribute('aria-labelledby','issue-error-title');
+ const denied=status===401||status===403;
+ const message=denied?'請確認配發仍在有效期間，並以社區經理或系統管理員身分重新登入，於登入後 5 分鐘內核發。':status===429?'操作次數過多，請稍後再試。':'請先重新整理並確認帳號的配發及核發狀態，避免重複核發。若仍有問題，請聯絡系統管理員。';
+ d.innerHTML=`<form method="dialog"><h2 id="issue-error-title">${denied?'無法核發啟用碼':status===429?'請稍後再核發':'無法確認核發結果'}</h2><p>${message}</p><div class="issue-actions"><button value="cancel" autofocus>我知道了</button></div></form>`;
+ root.append(d);d.onclose=()=>d.remove();d.showModal();
+}
 function confirmIssue(root, title, account) {
   const dialog = document.createElement('dialog');
   dialog.className = 'issue-confirm';
@@ -121,20 +131,20 @@ export async function mountPeople(root,rpc,issueRelief){
      await load();
      if(root.isConnected)showActivationNotice(root,title,account,result.code,expiry);
    }
-   catch(err){window.alert(err.message);}finally{button.disabled=false;}
+   catch(err){if(root.isConnected)issueProblem(root,err?.status);}finally{button.disabled=false;}
  });host.querySelectorAll('[data-bind]').forEach(b=>b.onclick=()=>bindAccount(b.dataset.bind));host.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=()=>revokeBinding(b.dataset.revoke));
  }
- function accountView(){return `<div class="people-grid">${data.slots.slice().sort((a,b)=>a.role.localeCompare(b.role)||a.code.localeCompare(b.code)).map(s=>{const aa=data.assignments.filter(a=>a.slot===s.code&&(!year||String(term(a.term_id)?.year)===year)&&(!search||person(term(a.term_id)?.person_id)?.name.includes(search)));const eligible=data.terms.filter(t=>person(t.person_id)?.kind===s.role&&(t.title===s.title||(s.role==='security'&&t.title==='保全人員'))&&!data.assignments.some(a=>a.term_id===t.id&&!a.closed_at)&&(!year||String(t.year)===year)&&(!search||person(t.person_id)?.name.includes(search)));
+ function accountView(){return `<div class="people-grid">${data.slots.slice().sort((a,b)=>a.role.localeCompare(b.role)||a.code.localeCompare(b.code)).map(s=>{const aa=data.assignments.filter(a=>a.slot===s.code&&(!year||String(term(a.term_id)?.year)===year)&&(!search||person(term(a.term_id)?.person_id)?.name.includes(search)));const eligible=data.terms.filter(t=>(!t.ends||Date.parse(termEndExclusive(t.ends)+"+08:00")>Date.now())&&person(t.person_id)?.kind===s.role&&(t.title===s.title||(s.role==='security'&&t.title==='保全人員'))&&!data.assignments.some(a=>a.term_id===t.id&&isOpen(a))&&(!year||String(t.year)===year)&&(!search||person(t.person_id)?.name.includes(search)));
  const focus=params.get('term');
  if(focus&&!eligible.some(t=>t.id===focus)&&!aa.some(a=>a.term_id===focus))return '';
  if((search||year)&&!aa.length&&!eligible.length)return '';
  const now=Date.now();
  const active=data.assignments.find(a=>a.slot===s.code&&Date.parse(a.starts)<=now&&(!a.ends||now<Date.parse(a.ends)));
  const holder=active?person(term(active.term_id)?.person_id)?.name:'';
- return `<article class="person-card account-card"><div class="person-top"><span class="people-chip">${esc(s.title)}</span></div><h2>${s.code}</h2><p class="people-muted">${s.role==='committee'?'社區委員':'保全人員'} · ${active?'目前配發：'+esc(holder):'目前無配發人員'}</p>${eligible.length?`<form data-plan-slot="${esc(s.code)}"><label>配發對象<select name="term" required><option value="">選擇任職人員</option>${eligible.map(t=>`<option value="${esc(t.id)}" ${focus===t.id?'selected':''}>${esc(person(t.person_id)?.name)} · ${esc(t.year)} 年度</option>`).join('')}</select></label><button type="submit">建立配發</button></form>`:''}<div class="people-timeline">${aa.map(a=>{const t=term(a.term_id),p=person(t?.person_id);return `<section><b>${esc(p?.name)} · ${esc(t?.title)}</b><small>${date(a.starts)} → ${a.ends?date(a.ends):'未設定結束日'}</small><span class="people-chip">${assignmentStatus(a)}</span><details><summary>配發詳細紀錄</summary><p>開始：${stamp(a.starts)}<br>結束：${stamp(a.ends)}<br>登錄：${stamp(a.created_at)}<br>結束登錄：${stamp(a.closed_at)}<br>紀錄識別：${a.id}</p></details>${bindingView(a)}${active?.id===a.id?`<button data-slot="${esc(a.slot)}" data-issue-relief="${a.id}">核發六位啟用碼</button>`:''}${!a.closed_at?`<button data-close-assignment="${a.id}">結束配發</button>`:'<span class="people-chip">已登錄結束時間</span>'}</section>`;}).join('')||'<p class="person-empty">尚無配發紀錄</p>'}</div></article>`;}).join('')||'<p>目前沒有符合條件的配發紀錄。</p>'}</div>`;}
+ return `<article class="person-card account-card"><div class="person-top"><span class="people-chip">${esc(s.title)}</span></div><h2>${s.code}</h2><p class="people-muted">${s.role==='committee'?'社區委員':'保全人員'} · ${active?'目前配發：'+esc(holder):'目前無配發人員'}</p>${eligible.length?`<form data-plan-slot="${esc(s.code)}"><label>配發對象<select name="term" required><option value="">選擇任職人員</option>${eligible.map(t=>`<option value="${esc(t.id)}" ${focus===t.id?'selected':''}>${esc(person(t.person_id)?.name)} · ${esc(t.year)} 年度</option>`).join('')}</select></label><button type="submit">建立配發</button></form>`:''}<div class="people-timeline">${aa.map(a=>{const t=term(a.term_id),p=person(t?.person_id);return `<section><b>${esc(p?.name)} · ${esc(t?.title)}</b><small>${date(a.starts)} → ${a.ends?date(a.ends):'未設定結束日'}</small><span class="people-chip">${assignmentStatus(a)}</span><details><summary>配發詳細紀錄</summary><p>開始：${stamp(a.starts)}<br>結束：${stamp(a.ends)}<br>登錄：${stamp(a.created_at)}<br>結束登錄：${stamp(a.closed_at)}<br>紀錄識別：${a.id}</p></details>${bindingView(a)}${active?.id===a.id?`<button data-slot="${esc(a.slot)}" data-issue-relief="${a.id}">核發六位啟用碼</button>`:''}${isOpen(a)?`<button data-close-assignment="${a.id}">結束配發</button>`:a.closed_at?'<span class="people-chip">已登錄結束時間</span>':''}</section>`;}).join('')||'<p class="person-empty">尚無配發紀錄</p>'}</div></article>`;}).join('')||'<p>目前沒有符合條件的配發紀錄。</p>'}</div>`;}
  function bindingView(a){
   const bb=data.bindings.filter(b=>b.assignment_id===a.id),live=bb.find(b=>!b.revoked_at);
-  return `<div class="people-binding">${bb.map(b=>{const acc=data.accounts.find(x=>x.user_id===b.user_id);return `<div><b>${esc(acc?.email||'歷史帳號 '+b.user_id.slice(0,8))}</b><span class="people-chip">${b.revoked_at?'已解除配對':'已配對'}</span><p>配對時間：${stamp(b.created_at)}${b.revoked_at?`<br>解除時間：${stamp(b.revoked_at)}<br>原因：${esc(b.reason)}`:''}</p>${!b.revoked_at?`<button data-revoke="${b.id}">解除配對</button>`:''}</div>`;}).join('')||'<p>尚未配對實際登入帳號</p>'}${!live&&!a.closed_at&&!/^(GUARD0[1-3]|NEXT0[1-7])$/.test(a.slot)&&(!a.ends||new Date(a.ends)>new Date())?`<button class="people-primary" data-bind="${a.id}">配對登入帳號</button>`:''}</div>`;
+  return `<div class="people-binding">${bb.map(b=>{const acc=data.accounts.find(x=>x.user_id===b.user_id);return `<div><b>${esc(acc?.email||'歷史帳號 '+b.user_id.slice(0,8))}</b><span class="people-chip">${b.revoked_at?'已解除配對':'已配對'}</span><p>配對時間：${stamp(b.created_at)}${b.revoked_at?`<br>解除時間：${stamp(b.revoked_at)}<br>原因：${esc(b.reason)}`:''}</p>${!b.revoked_at?`<button data-revoke="${b.id}">解除配對</button>`:''}</div>`;}).join('')||'<p>尚未配對實際登入帳號</p>'}${!live&&isOpen(a)&&!/^(GUARD0[1-3]|NEXT0[1-7])$/.test(a.slot)&&(!a.ends||new Date(a.ends)>new Date())?`<button class="people-primary" data-bind="${a.id}">配對登入帳號</button>`:''}</div>`;
  }
  function bindAccount(id){
   const a=data.assignments.find(a=>a.id===id),t=term(a.term_id),p=person(t.person_id);
@@ -155,7 +165,9 @@ export async function mountPeople(root,rpc,issueRelief){
      d.querySelector('[name=household]').value=prior?.household||'';
    };
  }
- function assign(id,code){const t=term(id),p=person(t.person_id),current=data.assignments.find(a=>a.term_id===id&&!a.closed_at);if(current){tab='accounts';search=p.name;render();host.querySelector('[data-close-assignment="'+current.id+'"]')?.closest('article')?.scrollIntoView({block:'center'});return;}const slots=data.slots.filter(s=>!code||s.code===code).filter(s=>s.title===t.title||(p.kind==="security"&&t.title==="保全人員"&&s.role==="security"));dialog('建立帳號配發規劃',`<p>${esc(p.name)} · ${esc(t.title)}<br>${date(t.starts)} 至 ${t.ends?date(t.ends):'持續任職'}</p><label>對應帳號<select name="slot" required>${code?'':'<option value="">請選擇</option>'}${slots.map(s=>`<option value="${esc(s.code)}">${esc(s.title)} · ${esc(s.code)}</option>`).join('')}</select></label><label>配發開始時間<input type="datetime-local" name="starts" step="1" value="${t.starts}T00:00:00" required></label><label>配發結束時間<input type="datetime-local" name="ends" step="1" value="${t.ends?termEndExclusive(t.ends):''}" ${t.ends?'required':''}></label><p class="people-muted">臺灣時間，同日交接可指定時分秒。結束時間不含該秒，新配發可自同一時間開始。結束時間預設為任職結束日的次日 00:00:00，涵蓋最後一天。此操作不會啟用登入權限。</p>`,'assign',{term_id:id});}
+ function assign(id,code){const t=term(id),p=person(t.person_id),current=data.assignments.find(a=>a.term_id===id&&isOpen(a));if(current){tab='accounts';search=p.name;render();host.querySelector('[data-close-assignment="'+current.id+'"]')?.closest('article')?.scrollIntoView({block:'center'});return;}const slots=data.slots.filter(s=>!code||s.code===code).filter(s=>s.title===t.title||(p.kind==="security"&&t.title==="保全人員"&&s.role==="security"));const lastEnd=Math.max(Date.parse(t.starts+'T00:00:00+08:00'),...data.assignments.filter(a=>(a.term_id===id||a.slot===code)&&a.ends&&Date.parse(a.ends)<=Date.now()).map(a=>Date.parse(a.ends)));
+ const initial=new Date(Math.ceil(lastEnd/1000)*1000+28800000).toISOString().slice(0,19);
+ dialog('建立帳號配發規劃',`<p>${esc(p.name)} · ${esc(t.title)}<br>${date(t.starts)} 至 ${t.ends?date(t.ends):'持續任職'}</p><label>對應帳號<select name="slot" required>${code?'':'<option value="">請選擇</option>'}${slots.map(s=>`<option value="${esc(s.code)}">${esc(s.title)} · ${esc(s.code)}</option>`).join('')}</select></label><label>配發開始時間<input type="datetime-local" name="starts" step="1" value="${initial}" required></label><label>配發結束時間<input type="datetime-local" name="ends" step="1" value="${t.ends?termEndExclusive(t.ends):''}" ${t.ends?'required':''}></label><p class="people-muted">臺灣時間，同日交接可指定時分秒。結束時間不含該秒，新配發可自同一時間開始。結束時間預設為任職結束日的次日 00:00:00，涵蓋最後一天。此操作不會啟用登入權限。</p>`,'assign',{term_id:id});}
  function endAssignment(id){const a=data.assignments.find(a=>a.id===id);dialog('結束配發紀錄',`<p>${esc(a.slot)}：保留歷次配發資料，不刪除紀錄。</p><label>結束時間<input type="datetime-local" name="ends" step="1" required></label><p class="people-muted">結束時間到達後，已配對帳號會失去此配發的存取權限。需要立即停用時，請使用「解除配對」。</p>`,'close',{id});}
  await load();
 }

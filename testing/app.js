@@ -124,7 +124,7 @@ async function reliefRequest(action, body) {
    method:'POST',headers,body:JSON.stringify({...body,action}),cache:'no-store'
  });
  const data = await response.json();
- if (!response.ok) throw Error(data.error || '服務暫時無法使用');
+ if (!response.ok) throw Object.assign(Error(data.error || '服務暫時無法使用'),{status:response.status});
  return data;
 }
 async function api(path,body,auth=false){let headers={'apikey':config.key,'Content-Type':'application/json'};if(auth&&session?.access_token)headers.Authorization='Bearer '+session.access_token;const r=await fetch(config.url+path,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});if(r.status===204)return null;if(r.ok && path==='/rest/v1/rpc/next1_test_save_account')return;let data;try{data=await r.json();}catch{throw Error('服務暫時無法回應，請重試');}if(!r.ok){const error=Error(data.msg||data.message||data.error_description||data.error||'操作未完成');error.status=r.status;error.code=data.error_code||data.code||data.error;throw error;}return data;}
