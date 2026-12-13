@@ -61,3 +61,6 @@
 #gx .diagram .stall.chosen{fill:#bfdbff;stroke:#19589e;stroke-width:2.6}
 #gx .diagram button{background:transparent;border:0;box-shadow:none;color:#114c3d}
 #gx .diagram button[aria-pressed=true]{background:#245caa;color:white}
+#gx .gpan.diagram button,#gx .gpan.diagram button[aria-pressed=true]{display:grid;place-items:center;min-width:0;min-height:0;line-height:1;font-size:13px;border-radius:0;color:#123e36;background:transparent;border:0;padding:0;margin:0}
+#gx .gpan.diagram button:hover{outline:2px solid #126959;outline-offset:-2px}
+#gx .gpan.diagram button[aria-pressed=true]{color:#12448c;outline:2px solid #19589e;outline-offset:-2px}

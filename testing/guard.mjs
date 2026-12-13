@@ -46,7 +46,16 @@ export async function mountGuard(root,rpc,config,token,manager){
   for(const [n,status] of Object.entries(spots)){
    if(!/^\d+$/.test(n))continue;
    const b=document.createElement('button');b.textContent=n.padStart(2,'0');b.className='s-'+status;b.setAttribute('aria-label',n+' 號 '+(labels[status]||'待核對'));b.setAttribute('aria-pressed',String(n===selected));
-   if(map){const [x,y]=plan.points[n];b.style.left=(x-9)/1043*100+'%';b.style.top=(y-9)/960*100+'%'}
+   if(map){
+    const [x,y]=plan.points[n],bay=plan.bays[n];
+    const a=bay.angle*Math.PI/180,dx=bay.x+bay.w/2-x,dy=bay.y+bay.h/2-y;
+    b.style.left=(x+dx*Math.cos(a)-dy*Math.sin(a))/1043*100+'%';
+    b.style.top=(y+dx*Math.sin(a)+dy*Math.cos(a))/960*100+'%';
+    b.style.width=bay.w/1043*100+'%';b.style.height=bay.h/960*100+'%';
+    b.style.transform='translate(-50%,-50%) rotate('+bay.angle+'deg)';
+    const num=document.createElement('span');num.textContent=b.textContent;
+    num.style.transform='rotate('+(-bay.angle)+'deg)';b.replaceChildren(num);
+   }
    b.onclick=()=>find('spot',n);grid.append(b)
   }
  }
