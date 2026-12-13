@@ -72,4 +72,13 @@ input{height:48px}
   .checks {flex-wrap:wrap;gap:10px}
   #digits input {flex:1}
   .password {padding-right:64px}
-}
+}.login-progress-overlay,#pageLoading.access-transition{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#123e39;color:white;overflow:auto;padding:20px}
+.access-wait{text-align:center;margin:auto}
+.access-wait div{width:min(72vw,300px);height:min(42svh,330px);margin:auto;background:url('./login-building.jpg') center center/cover;mask-image:radial-gradient(ellipse closest-side,#000 52%,transparent 100%)}
+.access-wait strong{font:700 16px/1.6 system-ui;letter-spacing:.22em;color:#c3ddcd}
+.access-wait h2,#pageLoading .access-wait h2{margin:10px 0 25px;color:white;font:600 23px/1.5 "PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.06em}
+.access-wait span{display:block;margin:auto;width:148px;height:3px;background:#ffffff30;overflow:hidden;border-radius:4px}
+.access-wait i{display:block;width:45%;height:100%;background:#c9e6c9;animation:access-wait 1.35s ease-in-out infinite alternate}
+@keyframes access-wait{to{transform:translateX(122%)}}
+@media(prefers-reduced-motion:reduce){.access-wait i{animation:none;width:100%}}
+#pageLoading.access-transition[hidden]{display:none}

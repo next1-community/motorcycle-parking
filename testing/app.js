@@ -4,7 +4,7 @@ import {peopleShell,mountPeople} from './people.mjs?v=20261203-binding1';
 import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-review3';
 import {APP_VERSION,releaseShell,mountReleaseHistory} from './release-history.mjs?v=20261201-review3';
 import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261203-export1';
-import {beginLoginProgress} from './login-progress.mjs?v=20261130-1';
+import {beginLoginProgress} from './login-progress.mjs?v=20261213';
 import {revokeSession} from './session-logout.mjs?v=20261201-review3';
 import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261201-review3';
 import {TERMS_TEXT, TERMS_VERSION, renderTerms, termsChanged} from './registration-terms.mjs?v=20261124';
@@ -313,6 +313,9 @@ function displayView(){
 
 let pageGeneration=0,pageLoadingTimer,pageLoadingStarted=null;
 const arrivalMarkup="<section class=\"arrival-content\" role=\"status\" aria-live=\"polite\"><div class=\"arrival-art\" aria-hidden=\"true\"><div class=\"arrival-building\"></div><div class=\"arrival-light\"></div></div><div class=\"arrival-copy\"><span class=\"arrival-eyebrow\">WELCOME TO NEXT1</span><h2>讓社區日常，更從容。</h2><p>NEXT1 社區管理平台</p><div class=\"arrival-progress\" aria-hidden=\"true\"><i></i></div><small>正在準備頁面內容，請稍候</small></div></section><span class=\"arrival-signature\" aria-hidden=\"true\">勝輝 NEXT1</span>";
+function accessLoading(title){
+ return `<section role="status" aria-live="polite" class="access-wait"><div aria-hidden="true"></div><strong>NEXT1</strong><h2>${title}</h2><span aria-hidden="true"><i></i></span></section>`;
+}
 function beginPageLoading(){
  const ticket=++pageGeneration;
  if(route()==='display')return ticket;
@@ -325,6 +328,8 @@ function beginPageLoading(){
  if(pageLoadingStarted===null||overlay.hidden||overlay.classList.contains('is-leaving'))pageLoadingStarted=performance.now();
  overlay.classList.remove('is-leaving');overlay.hidden=false;
  if(!overlay.querySelector('.arrival-content'))overlay.innerHTML=arrivalMarkup;
+ overlay.classList.toggle('access-transition',Boolean(session&&route()==='home'));
+ if(overlay.classList.contains('access-transition'))overlay.innerHTML=accessLoading('正在載入管理首頁');
  clearTimeout(pageLoadingTimer);
  pageLoadingTimer=setTimeout(()=>{
   if(ticket!==pageGeneration||overlay.hidden)return;
@@ -343,7 +348,7 @@ async function finishPageLoading(ticket,ready){
  if(ticket!==pageGeneration||polling)return;
  const overlay=document.getElementById('pageLoading');clearTimeout(pageLoadingTimer);
  if(overlay&&!overlay.hidden){
-  const remaining=Math.max(0,2000-(performance.now()-pageLoadingStarted));
+  const remaining=overlay.classList.contains("access-transition")?0:Math.max(0,2000-(performance.now()-pageLoadingStarted));
   if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
   if(ticket!==pageGeneration||polling)return;
   overlay.classList.add('is-leaving');
@@ -565,7 +570,7 @@ function bind(){bindAccess();const ready=[];const track=promise=>ready.push(prom
  button.disabled=true;
  try{await reliefRequest('activate',{account:form.elements.account.value.trim().toUpperCase(),code:form.elements.code.value,password:form.elements.newPassword.value});status.textContent='';form.dispatchEvent(new Event('activated'));}
  catch(err){status.textContent=err.message;}finally{button.disabled=false;}
- });on('loginForm','submit',async e=>{e.preventDefault();if(loginPending)return;const email=$('#email').value.trim(),password=$('#password').value;loginPending=true;const finishProgress=beginLoginProgress(e.currentTarget);try{session=/^(GUARD0[1-3]|NEXT0[1-7])$/i.test(email)?(await reliefRequest('login',{account:email.toUpperCase(),password})).session:await api('/auth/v1/token?grant_type=password',{email,password});sessionStorage.setItem(idleKey,String(Date.now()));session.expires_at=Date.now()/1000+session.expires_in;sessionStorage.setItem(authKey,JSON.stringify(session));if(location.hash==='#/home')await load();else location.hash='/home';}catch(err){const message=['TimeoutError','AbortError'].includes(err.name)?'連線逾時，請確認網路後重試。':err.message||'登入未完成，請稍後重試。';toast(message);}finally{finishProgress();loginPending=false;}});return Promise.allSettled(ready);}
+ });on('loginForm','submit',async e=>{e.preventDefault();if(loginPending)return;const email=$('#email').value.trim(),password=$('#password').value;loginPending=true;const finishProgress=beginLoginProgress(e.currentTarget,accessLoading("正在登入"));try{session=/^(GUARD0[1-3]|NEXT0[1-7])$/i.test(email)?(await reliefRequest('login',{account:email.toUpperCase(),password})).session:await api('/auth/v1/token?grant_type=password',{email,password});sessionStorage.setItem(idleKey,String(Date.now()));session.expires_at=Date.now()/1000+session.expires_in;sessionStorage.setItem(authKey,JSON.stringify(session));finishProgress();beginPageLoading();if(location.hash==='#/home')await load();else location.hash='/home';}catch(err){const message=['TimeoutError','AbortError'].includes(err.name)?'連線逾時，請確認網路後重試。':err.message||'登入未完成，請稍後重試。';toast(message);}finally{finishProgress();loginPending=false;}});return Promise.allSettled(ready);}
 function issueRegistrationCode(){
  if(mode==='demo')return toast('演練模式不核發雲端驗證碼');
  const modal=$('#modal');
