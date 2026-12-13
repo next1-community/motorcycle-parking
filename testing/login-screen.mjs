@@ -23,7 +23,7 @@ export function loginView() {
         <div id="digits">${Array.from({length:6},(_,i)=>`<input id="digit${i}" aria-label="啟用碼第 ${i+1} 位" autocomplete="${i?'off':'one-time-code'}" maxlength="6" required>`).join('')}</div>
         <input type="hidden" name="code">
         <label for="newPass">設定新密碼</label><div><input class="password" id="newPass" type="password" name="newPassword" minlength="8" maxlength="64" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,64}" placeholder="請設定登入密碼" autocomplete="new-password" required><button type="button">顯示</button></div>
-        <div class="checks"><i>8～64 位</i><i>含英文字母</i><i>含數字</i></div>
+        <div class="checks" style="flex-wrap:wrap;gap:6px 12px"><i>8～64 位</i><i>含英文字母</i><i>含數字</i><i>僅限半形英數、符號或空格</i><i>不含完整帳號</i></div>
         <button class="submit" type="submit">啟用帳號</button><p role="status"></p>
         <address>啟用碼已過期？請聯絡社區經理重新核發。</address>
       </form><p id="status" role="status"></p>
@@ -82,10 +82,19 @@ export function bindAccess() {
       if(/^[a-z0-9]{6}$/i.test(value)){input.value=value;input.oninput();}
     };
   });
-  pass.oninput=()=>{
-    const checks=[pass.value.length>=8&&pass.value.length<=64,/[a-z]/i.test(pass.value),/[0-9]/.test(pass.value)];
+  form.elements.account.oninput=pass.oninput=()=>{
+    const id=form.elements.account.value.trim().toUpperCase();
+    const printable=/^[\x20-\x7e]+$/.test(pass.value);
+    const distinct=!!id&&!!pass.value&&!pass.value.toUpperCase().includes(id);
+    pass.setCustomValidity(!pass.value?'':!printable?'請使用半形英文、數字、符號或空格。':id&&!distinct?'密碼不可包含完整帳號，英文大小寫視為相同。':'');
+    form.querySelector('[role="status"]').textContent=pass.validity.customError?pass.validationMessage:'';
+    const checks=[pass.value.length>=8&&pass.value.length<=64,/[a-z]/i.test(pass.value),/[0-9]/.test(pass.value),printable,distinct];
     form.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('ok',checks[i]));
   };
+  form.addEventListener('submit',e=>{
+    pass.oninput();
+    if(!pass.validity.valid){e.preventDefault();e.stopImmediatePropagation();pass.reportValidity();}
+  },true);
   form.addEventListener('activated',()=>{
     login.querySelector('#email').value=form.elements.account.value.trim().toUpperCase();
     form.reset();
