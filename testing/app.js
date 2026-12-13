@@ -1,3 +1,4 @@
+import {tile as guardTile,shell as guardShell,mountGuard} from './guard.mjs';
 import {loginView,bindAccess} from './login-screen.mjs';
 import {openRosterExport} from './roster-export.mjs?v=20261203-export1';
 import {peopleShell,mountPeople} from './people.mjs?v=20261203-binding1';
@@ -225,6 +226,7 @@ function homeView(){
  if(independent){
   const view=new URLSearchParams(location.hash.split('?')[1]).get('view');
   const manager=managesCommunity(homeRole);
+  if(view==='lookup'&&(manager||homeRole==='security'))return guardShell;
   if(!homeRole || (['finance','vendors','renewals'].includes(view)&&!manager&&homeRole!=='committee') ||
      (['people','relief-issue'].includes(view)&&!manager)){
    return '<section class="card"><h1>無法存取</h1><p>目前無此功能的閱讀權限。</p><a href="#/home">管理首頁</a></section>';
@@ -329,7 +331,7 @@ function beginPageLoading(){
  overlay.classList.remove('is-leaving');overlay.hidden=false;
  if(!overlay.querySelector('.arrival-content'))overlay.innerHTML=arrivalMarkup;
  overlay.classList.toggle('access-transition',Boolean(session&&route()==='home'));
- if(overlay.classList.contains('access-transition'))overlay.innerHTML=accessLoading('正在載入管理首頁');
+ if(overlay.classList.contains('access-transition'))overlay.innerHTML=accessLoading(location.hash.includes('?')?'正在載入功能頁面':'正在載入管理首頁');
  clearTimeout(pageLoadingTimer);
  pageLoadingTimer=setTimeout(()=>{
   if(ticket!==pageGeneration||overlay.hidden)return;
@@ -471,12 +473,14 @@ function showRegistrationQr() {
 }
 function bind(){bindAccess();const ready=[];const track=promise=>ready.push(promise);const peoplePage=document.querySelector(".people-page");if(peoplePage)track(mountPeople(peoplePage,rpc,(id,account)=>reliefRequest('issue',{assignmentId:id,account})));const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
  const finance=document.querySelector('#finance');
+  if(document.getElementById('gx'))track(mountGuard(document.getElementById('gx'),rpc,config,session?.access_token,managesCommunity(homeRole)));
   const entry=document.querySelector('#finance-entry');
   if(entry)track(rpc('my_role',{},true).then(role=>{
     const links = ['manager','committee','system_admin'].includes(role)
       ? [['finance','▥','社區財務'],['vendors','▤','廠商與合約']] : [];
     if (['manager','committee','system_admin','security'].includes(role)) links.push(['rules','▤','規約查詢']);
-    const cards = links.map(([view,icon,label]) => `<a class="home-module module-entry" href="${location.pathname}${location.search}#/home?view=${view}"><span class="module-label"><i aria-hidden="true">${icon}</i>${label}</span><span aria-hidden="true">→</span></a>`).join('');
+    if(role==='security'||managesCommunity(role))links.push(['lookup','','機車位查詢']);
+    const cards=links.map(([key,,label])=>guardTile(key,label)).join('');
     entry.innerHTML = '<h2 class="home-section-heading">社區營運</h2><div class="home-grid">'+cards+'</div>';
   }).catch(()=>{entry.textContent='無法讀取功能權限，請重新整理後重試。';}));
   const reader=document.querySelector('#rulesReader div');
