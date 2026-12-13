@@ -26,7 +26,23 @@ export async function mountGuard(root,rpc,config,token,manager){
   map=!!(map&&plan);panel.replaceChildren();panel.classList.toggle('diagram',map);
   tabs[0].disabled=!plan;tabs[0].setAttribute('aria-pressed',String(map));tabs[1].setAttribute('aria-pressed',String(!map));
   const grid=document.createElement('div');panel.append(grid);
-  if(map)grid.innerHTML=plan.svg;
+  if(map){
+   grid.innerHTML=plan.svg;
+   const svg=grid.querySelector('svg');
+   const layer=document.createElementNS(svg.namespaceURI,'g');
+   layer.setAttribute('class','motorcycle-bays');
+   for(const [n,bay] of Object.entries(plan.bays)){
+    const rect=document.createElementNS(svg.namespaceURI,'rect');
+    for(const [attr,value] of Object.entries({x:bay.x,y:bay.y,width:bay.w,height:bay.h}))rect.setAttribute(attr,value);
+    if(bay.angle)rect.setAttribute('transform','rotate('+bay.angle+' '+plan.points[n].join(' ')+')');
+    rect.setAttribute('class','stall s-'+(spots[n]||'not_recorded'));
+    rect.dataset.bay=n;
+    rect.classList.toggle('chosen',selected===n);
+    rect.onclick=()=>find('spot',n);
+    layer.append(rect);
+   }
+   svg.append(layer);
+  }
   for(const [n,status] of Object.entries(spots)){
    if(!/^\d+$/.test(n))continue;
    const b=document.createElement('button');b.textContent=n.padStart(2,'0');b.className='s-'+status;b.setAttribute('aria-label',n+' 號 '+(labels[status]||'待核對'));b.setAttribute('aria-pressed',String(n===selected));
@@ -47,7 +63,7 @@ export async function mountGuard(root,rpc,config,token,manager){
     const a=line('a','撥打電話');a.href='tel:'+data.phone;a.className='dial';line('p','手機可能保留通話紀錄。');return
    }
    if(!data.spot)return line('p',k==='spot'&&spots?.[v]&&spots[v]!=='assigned'?v+' 號 · '+labels[spots[v]]:'查無可用的當期資料，請洽管理中心。');
-   selected=String(data.spot);panel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.textContent===data.spot)));
+   selected=String(data.spot);panel.querySelectorAll("[data-bay]").forEach(r=>r.classList.toggle("chosen",r.dataset.bay===selected));panel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.textContent===data.spot)));
    line('h2',selected.padStart(3,'0')+' 號機車位');line('p','戶別　'+data.house);
    if(data.plate)line('p','車牌　'+data.plate);
    if(!data.mask)line('p','聯絡資料待確認，請洽管理中心。');

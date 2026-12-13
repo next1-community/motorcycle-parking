@@ -55,3 +55,9 @@
 #gx .diagram>div text{fill:#374f4d;stroke:none}
 #gx .gbar button[disabled]{opacity:.55}
 @media(max-width:650px){#app .community-home .community-cover{padding:20px}#gx .gbar h2{font-size:17px}#gx form>button{min-width:56px}#gx .gpan:not(.diagram)>div{grid-template-columns:repeat(5,1fr)}}
+#gx .diagram .motorcycle-bays .stall{fill:#fff;stroke:#327465;stroke-width:1.7;stroke-linejoin:round;cursor:pointer;pointer-events:all}
+#gx .diagram .stall.s-assigned{fill:#d8f0e5}
+#gx .diagram .stall:is(.s-not_recorded,.s-unavailable){fill:#d9dfe1;stroke:#77868a}
+#gx .diagram .stall.chosen{fill:#bfdbff;stroke:#19589e;stroke-width:2.6}
+#gx .diagram button{background:transparent;border:0;box-shadow:none;color:#114c3d}
+#gx .diagram button[aria-pressed=true]{background:#245caa;color:white}
