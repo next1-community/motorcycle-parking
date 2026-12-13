@@ -125,10 +125,15 @@ export async function mountPeople(root,rpc,issueRelief){
      const slot=data.slots.find(item=>item.code===account);
      const title=slot?.role==='security' && !slot.title.includes('保全') ? slot.title+'保全' : slot?.title||account;
      if (!await confirmIssue(root,title,account) || !button.isConnected) return;
+     const assignment=data.assignments.find(a=>a.id===button.dataset.issueRelief);
      const issuedAt=Date.now();
+     if(!assignment||assignmentStatus(assignment,issuedAt)!=='配發期間內'){await load();issueProblem(root,403);return;}
      const result=await issueRelief(button.dataset.issueRelief,account);
-     const expiry=stamp(result.expires_at||result.expiresAt||new Date(issuedAt+600000).toISOString());
+     const codeEnd=new Date(result.expires_at||result.expiresAt||issuedAt+600000).getTime();
+     const deadline=Math.min(codeEnd,assignment.ends?Date.parse(assignment.ends):Infinity);
+     const expiry=stamp(new Date(deadline).toISOString());
      await load();
+     if(Date.now()>=deadline){issueProblem(root,403);return;}
      if(root.isConnected)showActivationNotice(root,title,account,result.code,expiry);
    }
    catch(err){if(root.isConnected)issueProblem(root,err?.status);}finally{button.disabled=false;}
