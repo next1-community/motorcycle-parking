@@ -55,7 +55,19 @@ export function bindAccess() {
       input.nextElementSibling.textContent='顯示';
     });
   }
-  tabs.forEach((tab,i)=>tab.onclick=()=>show(Boolean(i)));
+  tabs.forEach((tab,i)=>tab.onclick=()=>{
+    const active=Boolean(i);
+    if(active===!form.hidden)return;
+    if(!active){
+      digits.forEach(d=>{d.value='';d.setCustomValidity('');});
+      form.elements.code.value='';
+      pass.value='';
+      pass.oninput();
+    }else{
+      login.querySelector('#password').value='';
+    }
+    show(active);
+  });
   show(new URLSearchParams(location.hash.split('?')[1]).get('activate')==='1');
   for(const input of root.querySelectorAll('.password')) {
     const toggle=input.nextElementSibling;
