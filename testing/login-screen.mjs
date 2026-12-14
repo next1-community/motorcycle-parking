@@ -23,7 +23,7 @@ export function loginView() {
         <div id="digits">${Array.from({length:6},(_,i)=>`<input id="digit${i}" aria-label="啟用碼第 ${i+1} 位" autocomplete="${i?'off':'one-time-code'}" maxlength="6" required>`).join('')}</div>
         <input type="hidden" name="code">
         <label for="newPass">設定新密碼</label><div><input class="password" id="newPass" type="password" name="newPassword" minlength="8" maxlength="64" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,64}" placeholder="請設定登入密碼" autocomplete="new-password" required><button type="button">顯示</button></div>
-        <div class="checks" style="flex-wrap:wrap;gap:6px 12px"><i>8～64 位</i><i>含英文字母</i><i>含數字</i><i>僅限半形英數、符號或空格</i><i>不含完整帳號</i></div>
+        <div class="checks" data-password-rules><i>8～64 位</i><i>含英文字母</i><i>含數字</i><i>僅限半形英數、符號或空格</i><i>不含完整帳號</i></div>
         <button class="submit" type="submit">啟用帳號</button><p role="status"></p>
         <address>啟用碼已過期？請聯絡社區經理重新核發。</address>
       </form><p id="status" role="status"></p>

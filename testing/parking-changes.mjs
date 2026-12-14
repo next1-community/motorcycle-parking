@@ -1,3 +1,4 @@
+import {applyLayout} from './layout.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const actionNames={terminate:'退租',rent:'新租',transfer:'變更戶別'};
 export const statusNames={assigned:'使用中',vacant:'空位',not_recorded:'待核對',unavailable:'不開放'};
@@ -20,7 +21,7 @@ export async function mountTenancy(root,rpc,{renderPlan}={}){
   content.querySelector('#tenancyYear').onchange=e=>{year=Number(e.target.value)||null;query='';selected=null;refresh();};
   content.querySelector('#tenancySearch').onchange=e=>{query=e.target.value;render();};
   content.querySelector('#tenancyRefresh').onclick=refresh;
-  const map=content.querySelector('.tenancy-map-scroll');
+  const map=content.querySelector('.tenancy-map-scroll');applyLayout(map);
   for(const b of map.querySelectorAll('[data-spot]')){
    const n=Number(b.dataset.spot),r=data.rows.find(r=>r.spot===n);b.removeAttribute('data-spot');b.dataset.tenancySelect=n;b.disabled=!r;
    b.classList.remove('available','allocated','unavailable','proposed');b.classList.add('tenancy-tile',r?.status||'unavailable');if(n<=3)b.classList.add('reserved');

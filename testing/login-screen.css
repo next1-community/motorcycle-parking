@@ -82,3 +82,5 @@ input{height:48px}
 @keyframes access-wait{to{transform:translateX(122%)}}
 @media(prefers-reduced-motion:reduce){.access-wait i{animation:none;width:100%}}
 #pageLoading.access-transition[hidden]{display:none}
+
+#reliefActivate .checks[data-password-rules]{flex-wrap:wrap;gap:6px 12px}

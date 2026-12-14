@@ -25,8 +25,33 @@ for p in OUT.rglob('*.html'):
         if not re.search(r'\bsrc\s*=', attrs, re.I):
             digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
             hashes.add("'sha256-" + digest + "'")
-csp = "default-src 'self'; script-src 'self' " + ' '.join(sorted(hashes)) + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://" + TEST + ".supabase.co wss://" + TEST + ".supabase.co; frame-src 'self' blob: https://" + TEST + ".supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
-headers = '/*\n  Strict-Transport-Security: max-age=31536000\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  Content-Security-Policy: ' + csp + '\n'
+# Compile constant attribute styles into an external sheet. Only exact
+# static template style blocks are permitted by the generated CSP.
+declarations = {}
+style_hashes = set()
+def stylesheet(match):
+    css = match[1]
+    if any(c in css for c in ('$', '+', '{', '}', '<', '>')):
+        raise ValueError('Dynamic style requires a typed CSS property binding')
+    key = declarations.setdefault(css, len(declarations))
+    return f' data-fixed-css="{key}"'
+for path in sorted(OUT.rglob('*')):
+    name = path.name
+    if not name.endswith(('.js', '.mjs', '.html')):
+        continue
+    source = re.sub(r' style="([^"]*)"', stylesheet, path.read_text())
+    for body in re.findall(r'<style>(.*?)</style>', source, re.S):
+        if '${' in body or chr(92) in body:
+            raise ValueError('Nonliteral stylesheet in '+name)
+        digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+        style_hashes.add("'sha256-" + digest + "'")
+    if name.endswith('.html') and path.parent == OUT / 'testing':
+        source = source.replace('</head>', '<link rel="stylesheet" href="fixed.css"></head>')
+    path.write_text(source)
+(OUT / 'testing/fixed.css').write_text(chr(10).join(
+    f'[data-fixed-css="{key}"]' + '{' + css + '}' for css,key in declarations.items()))
+csp = "default-src 'self'; script-src 'self' " + ' '.join(sorted(hashes)) + "; style-src 'self' " + ' '.join(sorted(style_hashes)) + "; style-src-attr 'none'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://" + TEST + ".supabase.co wss://" + TEST + ".supabase.co; frame-src 'self' blob: https://" + TEST + ".supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+headers = '/*\n  Access-Control-Allow-Origin: https://next1-community-testing.pages.dev\n  Strict-Transport-Security: max-age=31536000\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  Content-Security-Policy: ' + csp + '\n'
 assert max(map(len, headers.splitlines())) < 2000
 (OUT / '_headers').write_text(headers)
-print('Built isolated testing assets with security headers.')
+print('Built allowlisted testing frontend with security headers.')
