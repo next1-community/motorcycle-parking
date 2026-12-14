@@ -64,22 +64,31 @@ export function bindAccess() {
       toggle.textContent=input.type==='password'?'顯示':'隱藏';
     };
   }
+  function syncActivationCode(){
+    const code=digits.map(item=>item.value).join('');
+    form.elements.code.value=digits.every(d=>/^[A-Z0-9]$/.test(d.value))?code:'';
+  }
   digits.forEach((input,i)=>{
     input.onfocus=()=>input.select();
     input.onkeydown=e=>{
       if(e.key==='Backspace'&&!input.value&&i) digits[i-1].focus();
     };
-    input.oninput=()=>{
-      const value=input.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
-      input.value=value[0]||'';
-      if(value.length===6) digits.forEach((item,j)=>item.value=value[j]);
-      form.elements.code.value=digits.map(item=>item.value).join('');
-      if(value) (value.length===6?pass:digits[i+1]||pass).focus();
-    };
+    function applyCode(raw){
+      const value=raw.trim();
+      const whole=/^[A-Za-z0-9]{6}$/.test(value);
+      const one=/^[A-Za-z0-9]$/.test(value);
+      input.setCustomValidity('');
+      if(whole) digits.forEach((d,j)=>{d.value=value[j].toUpperCase();d.setCustomValidity('');});
+      else input.value=one?value.toUpperCase():'';
+      syncActivationCode();
+      if(whole||one) (whole?pass:digits[i+1]||pass).focus();
+      else if(raw) input.setCustomValidity('請輸入一位英數字，或一次貼上完整六位啟用碼。');
+    }
+    input.oninput=e=>{if(!e?.isComposing)applyCode(input.value);};
     input.onpaste=e=>{
+      if(!e.clipboardData)return;
       e.preventDefault();
-      const value=e.clipboardData.getData('text').trim();
-      if(/^[a-z0-9]{6}$/i.test(value)){input.value=value;input.oninput();}
+      applyCode(e.clipboardData.getData('text'));
     };
   });
   form.elements.account.oninput=pass.oninput=()=>{
@@ -92,6 +101,8 @@ export function bindAccess() {
     form.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('ok',checks[i]));
   };
   form.addEventListener('submit',e=>{
+    syncActivationCode();
+    if(!form.elements.code.value){e.preventDefault();e.stopImmediatePropagation();form.querySelector('[role="status"]').textContent='請確認六位啟用碼。';return;}
     pass.oninput();
     if(!pass.validity.valid){e.preventDefault();e.stopImmediatePropagation();pass.reportValidity();}
   },true);
