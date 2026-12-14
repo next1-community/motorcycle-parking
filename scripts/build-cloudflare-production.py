@@ -8,7 +8,7 @@ if OUT.exists():
     shutil.rmtree(OUT)
 SITE = OUT / 'motorcycle-parking'
 SITE.mkdir(parents=True)
-files = "accounts.js app.js application-review.mjs calendar.css calendar.js community-exterior.jpg community-lobby.jpg config.js draw-scene.css draw-scene.js engine.mjs finance.css finance.js history.mjs index.html login-progress.mjs logo.jpg map.mjs next1-community-share-v2.png parking-changes.css parking-changes.mjs portal.css private-assets.mjs private-map.mjs public-flow.mjs rank-reveal.css rank-reveal.js register.html registration-terms.mjs release-history.css release-history.mjs release-policy.mjs resident-registration-v2.png roster.mjs roster-export.mjs session-logout.mjs style.css vendors.js".split()
+files = "layout.mjs guard.css guard.mjs people.css people.mjs people-dates.mjs login-screen.mjs login-screen.css login-building.jpg activation-notice.mjs activation-url.png accounts.js app.js application-review.mjs calendar.css calendar.js community-exterior.jpg community-lobby.jpg config.js draw-scene.css draw-scene.js engine.mjs finance.css finance.js history.mjs index.html login-progress.mjs logo.jpg map.mjs next1-community-share-v2.png parking-changes.css parking-changes.mjs portal.css private-assets.mjs private-map.mjs public-flow.mjs rank-reveal.css rank-reveal.js register.html registration-terms.mjs release-history.css release-history.mjs release-policy.mjs resident-registration-v2.png roster.mjs roster-export.mjs session-logout.mjs style.css vendors.js".split()
 for name in files:
     shutil.copy2(ROOT / name, SITE / name)
 for name in ['index.html', 'register.html']:
@@ -26,8 +26,33 @@ for p in OUT.rglob('*.html'):
         if not re.search(r'\bsrc\s*=', attrs, re.I):
             digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
             hashes.add("'sha256-" + digest + "'")
-csp = "default-src 'self'; script-src 'self' " + ' '.join(sorted(hashes)) + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://" + TEST + ".supabase.co wss://" + TEST + ".supabase.co; frame-src 'self' blob: https://" + TEST + ".supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
-headers = '/*\n  Strict-Transport-Security: max-age=31536000\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  Content-Security-Policy: ' + csp + '\n'
+# Compile constant attribute styles into an external sheet. Only exact
+# static template style blocks are permitted by the generated CSP.
+declarations = {}
+style_hashes = set()
+def stylesheet(match):
+    css = match[1]
+    if any(c in css for c in ('$', '+', '{', '}', '<', '>')):
+        raise ValueError('Dynamic style requires a typed CSS property binding')
+    key = declarations.setdefault(css, len(declarations))
+    return f' data-fixed-css="{key}"'
+for name in files:
+    if not name.endswith(('.js', '.mjs', '.html')):
+        continue
+    path = SITE / name
+    source = re.sub(r' style="([^"]*)"', stylesheet, path.read_text())
+    for body in re.findall(r'<style>(.*?)</style>', source, re.S):
+        if '${' in body or chr(92) in body:
+            raise ValueError('Nonliteral stylesheet in '+name)
+        digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+        style_hashes.add("'sha256-" + digest + "'")
+    if name.endswith('.html'):
+        source = source.replace('</head>', '<link rel="stylesheet" href="fixed.css"></head>')
+    path.write_text(source)
+(SITE / 'fixed.css').write_text(chr(10).join(
+    f'[data-fixed-css="{key}"]' + '{' + css + '}' for css,key in declarations.items()))
+csp = "default-src 'self'; script-src 'self' " + ' '.join(sorted(hashes)) + "; style-src 'self' " + ' '.join(sorted(style_hashes)) + "; style-src-attr 'none'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://" + TEST + ".supabase.co wss://" + TEST + ".supabase.co; frame-src 'self' blob: https://" + TEST + ".supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+headers = '/*\n  Access-Control-Allow-Origin: https://next1-community.pages.dev\n  Strict-Transport-Security: max-age=31536000\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  Content-Security-Policy: ' + csp + '\n'
 assert max(map(len, headers.splitlines())) < 2000
 (OUT / '_headers').write_text(headers)
 print('Built allowlisted production frontend with security headers.')

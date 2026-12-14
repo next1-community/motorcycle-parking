@@ -15,13 +15,15 @@ test('released application RPCs are allowed while lottery mutations stay closed'
  for(const name of ['snapshot','history','registration_info','application_get','application_submit','application_list','application_review','application_assist','release_history'])assert.equal(allowsRpc(name),true);
  for(const name of ['admin','register','issue_registration_code','my_role','save_account'])assert.equal(allowsRpc(name),false);
 });
-function renderer(hash,admin=true){
+function renderer(hash,admin=true,role="manager"){
  let s=source.replace(/^import .*;$/gm,'').replace("const {config} = await import('./config.js');","const config={url:'https://invalid.example',key:'fixture'};");
  s=s.replaceAll('import.meta.url',JSON.stringify('https://example.test/app.js'));
  s=s.slice(0,s.indexOf("window.addEventListener('resize',fitParkingMap)"));
- s+='\nstate={is_admin:'+admin+',event:{phase:"registration"},registrations:[],lots:[]};session={};globalThis.result=homeView();';
+ s+='\nstate={is_admin:'+admin+',event:{phase:"registration"},registrations:[],lots:[]};session=identity;homeRole=role;globalThis.result=homeView();';
  const noop=()=>{},storage={getItem:()=>null,setItem:noop,removeItem:noop};
- const context={location:{hash,pathname:'/'},document:{querySelector:()=>null,addEventListener:noop},window:{addEventListener:noop},localStorage:storage,sessionStorage:storage,setInterval:noop,setTimeout:noop,BroadcastChannel:class{postMessage(){}},URLSearchParams,URL,isPreparationRoute,preparationTitle,allowsRpc};
+ const login=fs.readFileSync(new URL('./login-screen.mjs',import.meta.url),'utf8');
+ s=login.slice(login.indexOf('export function loginView'),login.indexOf('export function bindAccess')).replace('export ','')+s;
+ const context={role,identity:admin?{}:null,guardShell:'lookup-panel',peopleShell:()=>'people-panel',location:{hash,pathname:'/'},document:{querySelector:()=>null,addEventListener:noop},window:{addEventListener:noop},localStorage:storage,sessionStorage:storage,setInterval:noop,setTimeout:noop,BroadcastChannel:class{postMessage(){}},URLSearchParams,URL,isPreparationRoute,preparationTitle,allowsRpc};
  vm.runInNewContext(s,context);return context.result;
 }
 test('authorized unavailable pages render notices, not data widgets',()=>{
@@ -38,3 +40,12 @@ test('home retains platform layout and calendar column',()=>{
 test('provisioned regulations still require login',()=>{assert.match(renderer('#/home?view=rules',false),/loginForm/);assert.match(renderer('#/home?view=rules'),/rulesReader/);});
 
 test('released vendor pages render authenticated readers',()=>{for(const view of ['vendors','renewals'])assert.match(renderer('#/home?view='+view),/id="vendors"/);});
+
+test('role-specific home panels',()=>{
+ for (const r of ['system_admin','manager','security','committee']){
+  assert.equal(renderer('#/home?view=lookup',true,r)==='lookup-panel',r!=='committee');
+  assert.equal(renderer('#/home?view=people',true,r)==='people-panel',['manager','system_admin'].includes(r));
+  assert.match(renderer('#/home?view=rules',true,r),/rulesReader/);
+ }
+ assert.match(renderer('#/home?view=lookup',false),/loginForm/);
+});

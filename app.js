@@ -1,12 +1,15 @@
+import {tile as guardTile,shell as guardShell,mountGuard} from './guard.mjs';
+import {loginView,bindAccess} from './login-screen.mjs';
+import {peopleShell,mountPeople} from './people.mjs?v=1.2.0';
 import {openRosterExport} from './roster-export.mjs?v=20261203-export1';
-import {beginLoginProgress} from './login-progress.mjs?v=1.1.3';
+import {beginLoginProgress} from './login-progress.mjs?v=1.2.0';
 import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-review3';
-import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=20261203-release115';
+import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.2.0';
 import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261201-review3';
-import {renderTerms} from './registration-terms.mjs?v=20261130-registration1';
+import {renderTerms} from './registration-terms.mjs?v=20261124';
 import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261203-export1';
 import {revokeSession} from './session-logout.mjs?v=20261201-review3';
-import {isPreparationRoute, allowsRpc, preparationTitle} from './release-policy.mjs?v=1.1.0';
+import {isPreparationRoute, allowsRpc, preparationTitle} from './release-policy.mjs?v=1.2.0';
 import {showVendors} from './vendors.js?v=20261201-review3';
 import {showFinance} from './finance.js?v=20261201-review3';
 import {mountAccounts} from './accounts.js?v=20261201-review3';
@@ -15,14 +18,15 @@ import {startReveal, revealPage} from './rank-reveal.js?v=10';
 import {renderPublicFlow} from './public-flow.mjs?v=20261107-compact-roster';
 import {renderRegistrationBoard} from './roster.mjs?v=1.1.2';
 import {filterArchive,demoArchive,renderHistory} from './history.mjs?v=20261107-admin-1';
-const testing = location.pathname.replace(/\/$/, '').endsWith('/testing');
+const testing = false;
 const {config} = await import('./config.js');
+import {applyLayout} from './layout.mjs';
 import {renderMap} from './private-map.mjs?v=20261130-private1';
 import {households,demoSeed,demoAction,available,rules,VERSION} from './engine.mjs';
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const phaseName={registration:'開放登記',locked:'名單已鎖定',drawn:'抽籤完成',selecting:'依序選位',completed:'選位完成'};
 const statusName={waiting:'待選位',selected:'已選位',delegated:'未到代排',waived:'已放棄',unallocated:'未分配'};
-const prefix=testing?'next1-testing':'next1';
+const prefix='next1';
 const demoKey=prefix+'-demo-v1',modeKey=prefix+'-mode',authKey=prefix+'-auth';
 let mode='cloud',state=null,healthy=false,busy=false,connectionError='',mapStyle='plan',mapZoom=1,lookQuery='',receipt=null,session=JSON.parse(sessionStorage.getItem(authKey)||'null');
 let loginPending=false;
@@ -59,6 +63,7 @@ function idleExpired(){
  void logoutSession(true);return true;
 }
 async function logoutSession(expired=false){
+ stopReader?.();
  if(logoutPromise)return logoutPromise;
  logoutPromise=(async()=>{
   try{
@@ -113,6 +118,20 @@ setInterval(updateIdleClock,1000);idleExpired();
 if(sessionStorage.getItem(authKey+'-notice')){sessionStorage.removeItem(authKey+'-notice');setTimeout(()=>toast('已閒置 15 分鐘，請重新登入。'),100);}
 const randomToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
 let toastTimer;function toast(msg){clearTimeout(toastTimer);$('#toast').textContent=msg;$('#toast').classList.add('show');toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),5000);}
+async function reliefRequest(action, body) {
+ const headers = {'Content-Type':'application/json', apikey:config.key};
+ if (action === 'issue') {
+   await ensureSession();
+   if (!session?.access_token) throw Error('請重新登入');
+   headers.Authorization = 'Bearer ' + session.access_token;
+ }
+ const response = await fetch(config.url + '/functions/v1/role-account', {
+   method:'POST',headers,body:JSON.stringify({...body,action}),cache:'no-store'
+ });
+ const data = await response.json();
+ if (!response.ok) throw Object.assign(Error(data.error || '服務暫時無法使用'),{status:response.status});
+ return data;
+}
 async function api(path,body,auth=false){let headers={'apikey':config.key,'Content-Type':'application/json'};if(auth&&session?.access_token)headers.Authorization='Bearer '+session.access_token;const r=await fetch(config.url+path,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});if(r.status===204)return null;if(r.ok && path==='/rest/v1/rpc/next1_test_save_account')return;let data;try{data=await r.json();}catch{throw Error('服務暫時無法回應，請重試');}if(!r.ok){const error=Error(data.msg||data.message||data.error_description||data.error||'操作未完成');error.status=r.status;error.code=data.error_code||data.code||data.error;throw error;}return data;}
 async function ensureSession(){if(logoutPromise)throw Error("正在安全登出，請稍候");if(idleExpired())throw Error("請重新登入");if(!session||session.expires_at>Date.now()/1000+120)return;if(!session.refresh_token){session=null;sessionStorage.removeItem(authKey);return;}if(!refreshPromise)refreshPromise=api('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token}).then(next=>{if(!session)return;session={...next,expires_at:Date.now()/1000+next.expires_in};sessionStorage.setItem(authKey,JSON.stringify(session));}).catch(error=>{if([401,403].includes(error.status)||error.status===400&&['refresh_token_not_found','refresh_token_already_used','invalid_grant'].includes(error.code)){session=null;sessionStorage.removeItem(authKey);clearPrivatePlan();clearHistory();throw Error('登入已到期，請重新登入；已完成的作業均已保存。');}throw Error('暫時無法更新登入狀態，請確認網路後重試；尚未送出的內容請先保留。');}).finally(()=>{refreshPromise=null;});await refreshPromise;}
 async function rpc(name,body={},auth=false){if(preparation&&name!=='my_role'&&!allowsRpc(name))throw Error('功能準備中，尚未開放操作');if(auth)await ensureSession();return api('/rest/v1/rpc/next1_test_'+name,body,auth);}
@@ -123,10 +142,22 @@ function broadcastDisplay(snapshot){
  channel.postMessage({type:'state',mode,editingRank,rankPage,state:{...snapshot,is_admin:false,registrations}});
 }
 function accept(s){if(state&&s.event.id===state.event.id&&s.event.revision<state.event.revision)return;state=s;healthy=true;connectionError='';if(route()!=='register')broadcastDisplay(s);}
+let homeRole=null;
+const managesCommunity=role=>role==='manager'||role==='system_admin';
 let loadGeneration=0;
 async function load(render=true){if(preparation&&((!session&&route()!=='register')||route()==='display')){state=null;healthy=true;connectionError='';if(render)draw();return;}
  const generation=++loadGeneration,requestedHash=location.hash;polling=true;
  try{
+  if(mode==='cloud' && route()==='home' && session){
+   const currentSession=session.user.id;
+   homeRole=null;
+   state=null;
+   const role=await rpc('my_role',{},true);
+   if(generation!==loadGeneration||location.hash!==requestedHash||session?.user?.id!==currentSession)return;
+   homeRole=Object.hasOwn(roleNames,role)?role:null;
+   healthy=true;connectionError='';
+   return;
+  }
   if(mode==='demo'){const d=JSON.parse(localStorage.getItem(demoKey)||'null')||demoSeed();d.event.rules_version=VERSION;d.event.rules_text=rules;accept(d);}
   else if(!testing||route()!=='display'){
    const resident=route()==='register';const snapshot=resident?await rpc('registration_info'):await rpc('snapshot',{},true);
@@ -143,7 +174,7 @@ function header(loginPage=false){if (session && ['home','parking','admin'].inclu
     const accountBar = '<header class="home-account-bar"><strong>勝輝 NEXT1 社區</strong><nav aria-label="帳號操作"><button id="logout">登出</button></nav></header>';
     return route()==='admin' ? accountBar + `<div class="admin-section-links"><nav aria-label="管理功能"><a href="#/home">管理首頁</a><a href="#/parking">機車位管理</a><a href="#/admin" class="${route()==='admin'&&adminSection==='current'?'active':''}">本年度抽籤作業</a><a href="#/admin?view=history" class="${route()==='admin'&&adminSection==='history'?'active':''}">歷年中籤紀錄</a><a href="${pageLink('register')}" target="_blank" rel="noopener">住戶登記申請 ↗</a><a href="${pageLink('display')}" id="publicNavLink" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></nav></div>` : accountBar;
   }
-  const resident=route()==='register';return `<header><a class="brand" href="${resident?'#/register':'#/home'}"><img src="logo.jpg" alt="NEXT1 社區標誌"><span><b>勝輝 NEXT1 社區${testing?' · 測試版':''}</b><small>${loginPage||route()==='home'?'社區物業管理中心':'MOTORCYCLE PARKING · 2027'}</small></span></a> ${loginPage||resident||['home','parking'].includes(route())?'':`<nav aria-label="管理功能"><a href="#/home">管理首頁</a><a href="#/parking">機車位管理</a><a href="#/admin" class="${route()==='admin'&&adminSection==='current'?'active':''}">本年度抽籤作業</a><a href="#/admin?view=history" class="${route()==='admin'&&adminSection==='history'?'active':''}">歷年中籤紀錄</a><a href="${pageLink('register')}" target="_blank" rel="noopener">住戶登記申請 ↗</a><a href="${pageLink('display')}" id="publicNavLink" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></nav>`}</header>${resident||testing||preparation?'':`<div class="testbar ${healthy?'':'offline'}"><span><b>2027 年度</b>　機車位登記與公開選位</span><span><i class="dot"></i>${mode==='demo'?'現場演練模式':healthy?'系統連線正常':'系統連線中'}　${route()==='admin'?`<button id="switchMode">${mode==='demo'?'返回年度作業':'進入演練模式'}</button>`:''}</span></div>`}`;}
+  const resident=route()==='register';return `<header><a class="brand" href="${resident?'#/register':'#/home'}"><img src="logo.jpg" alt="NEXT1 社區標誌"><span><b>勝輝 NEXT1 社區</b><small>${loginPage||route()==='home'?'社區物業管理中心':'MOTORCYCLE PARKING · 2027'}</small></span></a> ${loginPage||resident||['home','parking'].includes(route())?'':`<nav aria-label="管理功能"><a href="#/home">管理首頁</a><a href="#/parking">機車位管理</a><a href="#/admin" class="${route()==='admin'&&adminSection==='current'?'active':''}">本年度抽籤作業</a><a href="#/admin?view=history" class="${route()==='admin'&&adminSection==='history'?'active':''}">歷年中籤紀錄</a><a href="${pageLink('register')}" target="_blank" rel="noopener">住戶登記申請 ↗</a><a href="${pageLink('display')}" id="publicNavLink" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></nav>`}</header>${resident||testing||preparation?'':`<div class="testbar ${healthy?'':'offline'}"><span><b>2027 年度</b>　機車位登記與公開選位</span><span><i class="dot"></i>${mode==='demo'?'現場演練模式':healthy?'系統連線正常':'系統連線中'}　${route()==='admin'?`<button id="switchMode">${mode==='demo'?'返回年度作業':'進入演練模式'}</button>`:''}</span></div>`}`;}
 
 function footer(){
   return `<footer class="community-signature"><div><img src="logo.jpg" width="28" height="28" alt=""><span>© ${new Date().getFullYear()} 勝輝 NEXT1 公寓大廈管理委員會</span><span class="site-version">v${APP_VERSION}</span></div></footer>`;
@@ -185,20 +216,9 @@ function mapHTML(interactive=false){return renderMap(state,{interactive,mapStyle
 function current(){return state.lots.find(l=>l.rank===state.event.current_rank);}
 function nextList(showSlot = true, limit = 3){return `<ul class="nextlist">${state.lots.filter(l=>l.rank>state.event.current_rank).slice(0,limit).map(l=>`<li><small>${String(l.rank).padStart(2,'0')} 順位</small><b>${esc(l.household)}</b>${showSlot ? `<small>名額 ${l.slot}</small>` : ''}</li>`).join('')||'<li>已是最後一位</li>'}</ul>`;}
 function lotStatus(lot){return lot?.status==='waitlisted'?'備取 '+lot.waitlist_rank+' 號':statusName[lot?.status];}
-function loginView(){return `<div class="card login"><style>
-@media(max-width:800px) {
-  .view-login #app main:has(> .login) {padding:clamp(68px,12svh,96px) 16px 24px;align-content:start}
-  .view-login #app main:has(> .login)::before {
-    inset:0; width:100%; height:100%; transform:none; aspect-ratio:auto;
-    background-size:auto clamp(310px,65svh,530px); background-position:70% -24px;
-    opacity:.44; mask-image:linear-gradient(to bottom,#000 12%,transparent 78%);
-    pointer-events:none;
-  }
-  .view-login #app main > .login {background:rgba(255,255,255,.94)}
-  .view-login .login .eyebrow {display:none}
-  .view-login .login input {font-size:16px}
+function accessLoading(title){
+ return `<section role="status" aria-live="polite" class="access-wait"><div aria-hidden="true"></div><strong>NEXT1</strong><h2>${title}</h2><span aria-hidden="true"><i></i></span></section>`;
 }
-</style><span class="eyebrow">MANAGEMENT ACCESS</span><h1>管理中心登入</h1><p class="muted">請使用系統管理員為您開通的電子郵件帳號及密碼登入。</p><form id="loginForm"><label class="field">帳號<input id="email" type="email" autocomplete="username" required></label><label class="field">密碼<input id="password" type="password" autocomplete="current-password" required></label><button class="primary wide" ${busy?'disabled':''}>登入管理後台</button></form><p class="note">如需申請帳號或調整權限，請聯絡系統管理員。</p></div>`;}
 let editingRank = null;
 function changeControls(event, lot) {
  if (!lot?.spot) return '';
@@ -208,8 +228,19 @@ function changeControls(event, lot) {
 }
 function preparationView(title){return `<section class="card preparation-card"><a href="#/home">← 管理首頁</a><span class="preparation-tag">即將開放</span><h1>${esc(title)}</h1><h2>功能準備中</h2><p>此功能尚未開放，完成準備後即可使用。</p></section>`;}
 function homeView(){
+ if(mode==='cloud'&&!session)return loginView();
+ const independent=mode==='cloud'&&route()==='home';
+ if(independent){
+  const view=new URLSearchParams(location.hash.split('?')[1]).get('view');
+  const manager=managesCommunity(homeRole);
+  if(view==='lookup'&&(manager||homeRole==='security'))return guardShell;
+  if(view==='lookup' || (view==='releases'&&homeRole!=='system_admin') || !homeRole || (['finance','vendors','renewals'].includes(view)&&!manager&&homeRole!=='committee') ||
+     (['people','relief-issue'].includes(view)&&!manager)){
+   return '<section class="card"><h1>無法存取</h1><p>目前無此功能的閱讀權限。</p><a href="#/home">管理首頁</a></section>';
+  }
+ }else if(mode==='cloud' && !state?.is_admin)return loginView();
   if(location.hash==='#/parking?view=changes')return tenancyShell();
-  if(mode==='cloud' && !state.is_admin)return loginView();
+ if(independent&&new URLSearchParams(location.hash.split('?')[1]).get('view')==='people')return peopleShell();
   if(location.hash==='#/home?view=releases')return releaseShell();
   if(preparation&&isPreparationRoute(location.hash))return preparationView(preparationTitle(location.hash));
   if (['#/home?view=vendors','#/home?view=renewals'].includes(location.hash)) return '<section id="vendors">正在讀取…</section>';
@@ -220,7 +251,7 @@ function homeView(){
     drawn:['順位已公布','查看抽籤順位'],selecting:['依序選位中','繼續選位'],
     completed:['選位完成','查看選位結果']
   };
-  const [status,action]=phases[state.event.phase] || ['作業進行中','開啟本年度作業'];
+  const [status,action]=phases[state?.event?.phase] || ['作業進行中','開啟本年度作業'];
   const icons = {
     '機車位': '<circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M2 13h6l3 4h3l3-5-2-7h-3m4 3h3M4 10h5"/>',
     '汽車位': '<path d="m4 11 2-6h12l2 6m-16 0h16l1 2v5H3v-5zM5 18v2m14-2v2m-13-6h2m8 0h2"/>',
@@ -278,10 +309,10 @@ function homeView(){
   <a class="home-module module-entry" href="${pageLink('display')}" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></div>`:`
   <div class="community-cover"><h1>NEXT1 社區管理平台</h1><p>社區物業管理中心</p></div>
   <details class="mobile-agenda"><summary>社區行事曆</summary><p>功能準備中</p></details><div class="portal-layout"><div><section id="finance-entry"></section>
-  <h2 class="home-section-heading">車位與設備管理</h2><div class="home-grid">
+  ${managesCommunity(homeRole)?`  <h2 class="home-section-heading">車位與設備管理</h2><div class="home-grid">
   <a class="home-module module-entry" href="#/parking">${moduleLabel('機車位')} <span aria-hidden="true">→</span></a>
   ${upcomingCard('汽車位')}
-  ${upcomingCard('社區弱電設備')}${upcomingCard('社區資產')}</div><section class="staff-accounts"></section></div><aside class="community-calendar"></aside></div>`}</section>`;
+  ${upcomingCard('社區弱電設備')}${upcomingCard('社區資產')}</div>`:''}<section class="staff-accounts"></section></div><aside class="community-calendar"></aside></div>`}</section>`;
 }
 function adminView(){if(mode==='cloud'&&!state.is_admin)return loginView();if(adminSection==='history')return `<div class="pagehead"><div><h1>歷年中籤紀錄</h1></div></div>${renderHistory({data:historyData,year:historyYear,household:historyHousehold,spot:historySpot,loading:historyLoading,error:historyError,demo:mode==='demo'})}`;const e=state.event,l=current(),isSelecting=e.phase==='selecting';return `<div class="pagehead"><div><div class="eyebrow">COMMUNITY MANAGEMENT</div><h1>本年度抽籤作業</h1><p class="muted">名單確認、公開抽籤、依序選位與本年度結果查詢。</p></div><div></div></div>${phaseFlow()}${isSelecting?`<div class="admin-grid"><div class="card admin-stage"><div class="rank-label">現在輪到 · CURRENT TURN</div><div class="rank-number">${String(e.current_rank).padStart(2,'0')}</div><div class="house">${esc(l?.household||'—')}</div><span class="pill">名額 ${l?.slot||1}</span><p class="note">請住戶口述車位號碼，輸入後於投放畫面核對。</p>${l?.status==='waiting'?`<div class="spot-input" style="margin-top:20px"><input id="spotNumber" type="number" min="4" max="62" placeholder="車位號碼" aria-label="車位號碼"><button class="primary" id="propose">顯示待確認</button></div>${e.pending_spot?`<div class="pending"><small>${e.pending_mode==='delegated'?'未到代排':'住戶選擇'} · 請覆誦並確認</small><b>${esc(l.household)} → ${e.pending_spot} 號</b><div class="toolbar"><button class="primary" data-action="confirm">確認選位</button><button data-action="clear">重新選擇</button></div></div>`:''}<div class="toolbar"><button class="small" id="delegate">未到場，建議最小可用號碼</button><button class="small danger" data-action="waive">記錄本名額放棄</button></div>`:`<div class="success"><h3>${l?.spot?l.spot+' 號車位已選定':statusName[l?.status]||''}</h3>${changeControls(e,l)}<button class="primary" ${e.pending_spot || editingRank===l?.rank?'disabled':''} data-action="next">${testing&&!available(state).length?'完成選位並公布備取':'叫下一位 →'}</button></div>`}<h3 style="margin-top:25px">接下來請準備</h3>${nextList()}</div><div class="card">${mapHTML(l?.status==='waiting' || editingRank===l?.rank || !!e.pending_spot)}</div></div>`:''}${stats()}<section class="card" id="applicationReview" style="margin:24px 0"></section><div class="toolbar"><button id="showApplicationReview">住戶申請核對</button><button id="showAnnualLookup">查詢戶別</button><button id="exportResults">匯出目前清冊</button>${mode==='demo'?'<button id="resetDemo" class="danger">重設演練進度</button>':''}<span class="note" id="displayHealth">${displayConnected?Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面回應中斷，請先檢查':'尚未開啟會議投放畫面'}</span></div>${annualLookup()}<div class="card" style="margin-top:23px"><div class="split"><h2>${drawer==='lots'?'抽籤順位與選位結果':'住戶登記名單'}</h2><button class="small" id="toggleTable">${drawer==='lots'?'查看登記':'查看順位'}</button></div>${drawer==='lots'?table(drawer):renderRegistrationBoard(state,{admin:true})}</div>`;}
 function displayView(){
@@ -302,6 +333,8 @@ function beginPageLoading(){
  if(pageLoadingStarted===null||overlay.hidden||overlay.classList.contains('is-leaving'))pageLoadingStarted=performance.now();
  overlay.classList.remove('is-leaving');overlay.hidden=false;
  if(!overlay.querySelector('.arrival-content'))overlay.innerHTML=arrivalMarkup;
+ overlay.classList.toggle('access-transition',Boolean(session&&route()==='home'));
+ if(overlay.classList.contains('access-transition'))overlay.innerHTML=accessLoading(location.hash.includes('?')?'正在載入功能頁面':'正在載入管理首頁');
  clearTimeout(pageLoadingTimer);
  pageLoadingTimer=setTimeout(()=>{
   if(ticket!==pageGeneration||overlay.hidden)return;
@@ -320,7 +353,7 @@ async function finishPageLoading(ticket,ready){
  if(ticket!==pageGeneration||polling)return;
  const overlay=document.getElementById('pageLoading');clearTimeout(pageLoadingTimer);
  if(overlay&&!overlay.hidden){
-  const remaining=Math.max(0,2000-(performance.now()-pageLoadingStarted));
+  const remaining=overlay.classList.contains("access-transition")?0:Math.max(0,2000-(performance.now()-pageLoadingStarted));
   if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
   if(ticket!==pageGeneration||polling)return;
   overlay.classList.add('is-leaving');
@@ -336,7 +369,7 @@ function draw({pageLoading=false}={}){
  const pageTicket=pageLoading?beginPageLoading():document.getElementById('pageLoading')&&!document.getElementById('pageLoading').hidden?pageGeneration:null;
  const previousReview=document.getElementById('applicationReview'),previousPlanOpen=document.getElementById('archivePlan')?.open;
  const keepReview=previousReview?.dataset.event===String(state?.event.id)&&previousReview?.dataset.revision===String(state?.event.revision);
- syncAdminRoute();document.title=(route()==='home'?'NEXT1 社區管理平台':route()==='parking'?'機車位管理':route()==='register'?'2027 年度機車位登記申請':route()==='admin'?(adminSection==='history'?'歷年中籤紀錄':'本年度抽籤作業'):route()==='display'?'會議投放畫面':'登記與選位結果')+'｜NEXT1 社區';document.body.className='view-'+route();let content=preparation&&route()==='display'?preparationView(route()==='register'?'住戶登記申請':'會議投放畫面'):preparation&&!session&&route()!=='register'?loginView():!state?`<div class="card"><h1>正在載入機車位服務</h1><p>${healthy?'載入資料中…':esc(connectionError||'正在讀取資料…')}</p><button id="retry">重新連線</button> ${!preparation&&!testing&&route()==='admin'?'<button id="demoEntry">管理中心演練</button>':''}</div>`:['home','parking'].includes(route())?homeView():route()==='admin'?adminView():route()==='display'?displayView():registerView();const loginPage=mode==='cloud'&&!state?.is_admin&&['home','parking','admin'].includes(route());if(loginPage){document.title='管理中心登入｜NEXT1 社區';document.body.className='view-login';}$('#app').innerHTML=header(loginPage)+`<main>${!healthy&&state?`<div class="error">資料連線中斷：${esc(connectionError)}。畫面保留上次資料；請恢復連線後再操作。</div>`:''}${content}</main>`+footer();if(testing){for(const link of document.querySelectorAll('a[href^="#"]'))link.href=location.pathname+location.search+link.getAttribute('href');}const pageReady=bind();if(pageTicket!==null)finishPageLoading(pageTicket,pageReady);if(state&&route()==='register')mountApplication({state:{...state,households},rpc,redraw:draw,notify:toast});if(previousPlanOpen&&document.getElementById('archivePlan'))document.getElementById('archivePlan').open=true;if(state?.is_admin&&route()==='admin'&&adminSection==='current'){const nextReview=document.getElementById('applicationReview');if(keepReview&&nextReview)nextReview.replaceWith(previousReview);else if(nextReview){nextReview.dataset.event=state.event.id;nextReview.dataset.revision=state.event.revision;mountReview({state,rpc,refresh:load,ask});}}}
+ syncAdminRoute();document.title=(route()==='home'?'NEXT1 社區管理平台':route()==='parking'?'機車位管理':route()==='register'?'2027 年度機車位登記申請':route()==='admin'?(adminSection==='history'?'歷年中籤紀錄':'本年度抽籤作業'):route()==='display'?'會議投放畫面':'登記與選位結果')+'｜NEXT1 社區';document.body.className='view-'+route();let content=preparation&&route()==='display'?preparationView(route()==='register'?'住戶登記申請':'會議投放畫面'):preparation&&!session&&route()!=='register'?loginView():session&&route()==='home'?homeView():!state?`<div class="card"><h1>正在載入機車位服務</h1><p>${healthy?'載入資料中…':esc(connectionError||'正在讀取資料…')}</p><button id="retry">重新連線</button> ${!preparation&&!testing&&route()==='admin'?'<button id="demoEntry">管理中心演練</button>':''}</div>`:['home','parking'].includes(route())?homeView():route()==='admin'?adminView():route()==='display'?displayView():registerView();const loginPage=mode==='cloud'&&!(session&&route()==='home')&&!state?.is_admin&&['home','parking','admin'].includes(route());if(loginPage){document.title='管理中心登入｜NEXT1 社區';document.body.className='view-login';}$('#app').innerHTML=header(loginPage)+`<main>${!healthy&&state?`<div class="error">資料連線中斷：${esc(connectionError)}。畫面保留上次資料；請恢復連線後再操作。</div>`:''}${content}</main>`+footer();applyLayout($('#app'));if(testing){for(const link of document.querySelectorAll('a[href^="#"]'))link.href=location.pathname+location.search+link.getAttribute('href');}const pageReady=bind();if(pageTicket!==null)finishPageLoading(pageTicket,pageReady);if(state&&route()==='register')mountApplication({state:{...state,households},rpc,redraw:draw,notify:toast});if(previousPlanOpen&&document.getElementById('archivePlan'))document.getElementById('archivePlan').open=true;if(state?.is_admin&&route()==='admin'&&adminSection==='current'){const nextReview=document.getElementById('applicationReview');if(keepReview&&nextReview)nextReview.replaceWith(previousReview);else if(nextReview){nextReview.dataset.event=state.event.id;nextReview.dataset.revision=state.event.revision;mountReview({state,rpc,refresh:load,ask});}}}
 async function act(action,spot=null){if(preparation)return toast('功能準備中，尚未開放操作');if(busy)return;if(mode==='cloud'&&!healthy)return toast('請先恢復資料連線');if(displayConnected&&Date.now()-lastAck>5000&&['pending','delegate','confirm','next'].includes(action))return toast('投放畫面沒有回應，請確認後重新開啟');busy=true;try{if(mode==='demo'){state=demoAction(state,action,spot);saveDemo(state);accept(state);}else accept(await rpc('admin',{p_action:action,p_revision:state.event.revision,p_spot:spot},true));if (['change_confirm','change_cancel','next'].includes(action)) {editingRank=null;broadcastDisplay(state);}drawer=action==='draw'?'lots':drawer;toast(action==='confirm'?'已儲存選位結果':action==='draw'?'完整順位已保存，不會因重新整理而改變':'操作已完成');}catch(e){toast(e.message);await load(false);}finally{busy=false;draw();}}
 function ask(title,body,fn){const m=$('#modal');m.innerHTML=`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="toolbar"><button id="modalCancel">返回</button><button id="modalOK" class="primary">確認</button></div>`;m.showModal();$('#modalCancel').onclick=()=>m.close();$('#modalOK').onclick=()=>{m.close();fn();};}
 // Sort an export copy only; never change draw order or live registration state.
@@ -405,7 +438,7 @@ function bindArchivePlan(panel) {
         button.setAttribute('aria-label',button.title);
       }
       body.innerHTML='<p class="muted">使用期間：2026/04/01 ～ 2027/03/31</p><p class="archive-result" role="status">點選車格，查看對應戶別。</p>';
-      body.append(diagram);
+      body.append(diagram);applyLayout(body);
       diagram.onclick=event=>{
         const button=event.target.closest('[data-archive-spot]');
         if(!button)return;
@@ -441,24 +474,98 @@ function showRegistrationQr() {
   }, {once:true});
   dialog.showModal();
 }
-function bind(){const ready=[];const track=promise=>ready.push(promise);const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+// Access hints carry no identity or credentials and can only trigger revalidation.
+const rulesSignals=new BroadcastChannel(prefix+'-rules-access-v1');
+let stopReader;
+async function notifyAccess(operation){
+ const result=await operation;
+ try{rulesSignals.postMessage('recheck');}catch{}
+ return result;
+}
+function peopleRpc(name,...args){
+ const request=rpc(name,...args);
+ return ['people_change','people_bind'].includes(name)?notifyAccess(request):request;
+}
+function watchReader(reader){
+ const user=session?.user?.id, role=homeRole, life=new AbortController();
+ let revision=0, timer, deadline, stopped=false, pending, paused=document.hidden;
+ const maskReader=hide=>{
+   if(hide)reader.style.setProperty("display","none","important");
+   else reader.style.removeProperty("display");
+ };
+ const valid=()=>!stopped && reader.isConnected && location.hash==='#/home?view=rules' &&
+   user && session?.user?.id===user && !logoutPromise;
+ function stop(){
+   stopped=true;revision++;clearTimeout(timer);clearTimeout(deadline);life.abort();
+   reader.replaceChildren();
+ }
+ function lock(message){
+   stop();maskReader(false);reader.textContent=message;
+ }
+ const deny=()=>lock('無法存取，目前無此功能的閱讀權限。');
+ function check(mask=true){
+   if(!valid()){stop();return Promise.resolve(false);}
+   if(mask)maskReader(true);
+   clearTimeout(timer);clearTimeout(deadline);
+   const ticket=++revision;
+   deadline=setTimeout(()=>{if(ticket===revision)lock('權限確認逾時，請重新整理。');},5000);
+   pending=(async()=>{
+     try{
+       const current=await rpc('my_role',{},true);
+       if(ticket!==revision)return false;
+       if(!valid()||!Object.hasOwn(roleNames,current)||current!==role){deny();return false;}
+       clearTimeout(deadline);
+       maskReader(paused);
+       if(!paused)timer=setTimeout(()=>check(false),3000);
+       return true;
+     }catch{
+       if(ticket===revision)lock('無法確認閱讀權限，請重新整理。');
+       return false;
+     }
+   })();
+   return (async()=>{
+     let latest,result;
+     do{latest=pending;result=await latest;}while(latest!==pending);
+     return result && valid();
+   })();
+ }
+ function pause(){
+   paused=true;maskReader(true);clearTimeout(timer);
+ }
+ function resume(){paused=false;check();}
+ const opt={signal:life.signal};
+ document.addEventListener('visibilitychange',()=>document.hidden?pause():resume(),opt);
+ window.addEventListener('pagehide',pause,opt);
+ window.addEventListener('pageshow',resume,opt);
+ window.addEventListener('focus',resume,opt);
+ window.addEventListener('hashchange',()=>{if(!valid())stop();},opt);
+ rulesSignals.addEventListener('message',e=>{if(e.data==='recheck')check();},opt);
+ stopReader=stop;
+ return {valid,check,lock,signal:life.signal};
+}
+function bind(){stopReader?.();stopReader=null;bindAccess();const ready=[];const track=promise=>ready.push(promise);const peoplePage=document.querySelector(".people-page");if(peoplePage)track(mountPeople(peoplePage,peopleRpc,(id,account)=>notifyAccess(reliefRequest('issue',{assignmentId:id,account}))));const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+  if(document.getElementById('gx'))track(mountGuard(document.getElementById('gx'),rpc,config,session?.access_token,managesCommunity(homeRole)));
  const finance=document.querySelector('#finance');
   const entry=document.querySelector('#finance-entry');
-  if(entry)track(rpc('my_role',{},true).then(role=>{
+  if(entry)track(Promise.resolve(homeRole).then(role=>{
     const links = ['manager','committee','system_admin'].includes(role)
       ? [['finance','▥','社區財務'],['vendors','▤','廠商與合約']] : [];
     if (['manager','committee','system_admin','security'].includes(role)) links.push(['rules','▤','規約查詢']);
-    const cards = links.map(([view,icon,label]) => `<a class="home-module module-entry" href="${location.pathname}${location.search}#/home?view=${view}"><span class="module-label"><i aria-hidden="true">${icon}</i>${label}</span><span aria-hidden="true">→</span></a>`).join('');
+    if(role==='security'||managesCommunity(role))links.push(['lookup','','機車位查詢']);
+    const cards=links.map(([key,,label])=>guardTile(key,label)).join('');
     entry.innerHTML = '<h2 class="home-section-heading">社區營運</h2><div class="home-grid">'+cards+'</div>';
   }).catch(()=>{entry.textContent='無法讀取功能權限，請重新整理後重試。';}));
   const reader=document.querySelector('#rulesReader div');
-  if(reader)track((async()=>{
+  if(reader){
+   const access=watchReader(reader);
+   track((async()=>{
     await ensureSession();
     const response=await fetch(config.url+'/rest/v1/next1_rules_library?select=sections&order=id',{
       headers:{apikey:config.key,Authorization:'Bearer '+session.access_token},cache:'no-store',signal:AbortSignal.timeout(15000)
     });
     if(!response.ok)throw Error();
     const documents=await response.json();
+    if(!access.valid()||!(await access.check()))return;
     reader.textContent=documents.length?'':'目前沒有可閱讀的規約。';
     for(const {sections} of documents){
       const group=document.createElement('details');
@@ -515,10 +622,14 @@ function bind(){const ready=[];const track=promise=>ready.push(promise);const te
         nav.append(label,links);
         article.querySelector('.rule-name')?.after(nav);
       }
-      group.append(article);
+      group.addEventListener('toggle',async()=>{
+        article.remove();
+        if(group.open && await access.check(false) && group.open && access.valid())group.append(article);
+      },{signal:access.signal});
       reader.append(group);
     }
-  })().catch(()=>reader.textContent='無法讀取規約，請確認登入狀態與閱讀權限。'));
+  })().catch(()=>{if(access.valid())access.lock('無法讀取規約，請確認登入狀態與閱讀權限。');}));
+  }
   const vendors=document.querySelector('#vendors');
   if(vendors)track(rpc('my_role',{},true).then(role=>{
     if(['manager','committee','system_admin'].includes(role))return showVendors(vendors,location.hash.endsWith('renewals'),config,async()=>{await ensureSession();return session?.access_token;});
@@ -532,10 +643,22 @@ function bind(){const ready=[];const track=promise=>ready.push(promise);const te
     if(!record)throw Error();
     showFinance(finance,record.reports);
   })().catch(()=>finance.textContent='無法讀取財報，請確認帳號權限或稍後重試。'));
-  const accounts=document.querySelector(".staff-accounts");if(accounts&&preparation)accounts.innerHTML='<h2 class="home-section-heading">系統管理</h2><div class="home-grid"><a class="home-module module-entry" href="#/home?view=accounts"><span class="module-label">帳號與權限</span><span>→</span></a></div>';if(accounts&&preparation)track(mountReleaseEntry(accounts,rpc).catch(()=>{}));if(accounts&&!preparation)mountAccounts(accounts,async(name,args)=>{await ensureSession();return api("/rest/v1/rpc/next1_test_"+name,args,true);}).catch(error=>console.warn("帳號權限讀取失敗",error.message));const archivePanel=document.querySelector("#archivePlan");if(archivePanel)bindArchivePlan(archivePanel);const calendar=document.querySelector('.community-calendar');if(calendar&&preparation)calendar.innerHTML='<h2>社區行事曆</h2><div class="preparation-inline"><span class="preparation-tag">即將開放</span><h3>功能準備中</h3><p>行事曆開放後，可在這裡查看社區安排。</p></div>';if(calendar&&!preparation)mountCalendar(calendar,calendarRequest);mapResizeObserver?.disconnect();if($('.map-shell')){fitParkingMap();mapResizeObserver=new ResizeObserver(fitParkingMap);mapResizeObserver.observe($('.map-shell'));}const on=(id,event,fn)=>{const el=$('#'+id);if(el)el.addEventListener(event,fn);};on('registrationQr','click',showRegistrationQr);on('homeTop','click',()=>{window.scrollTo(0,0);document.querySelector('.home-account-bar button')?.focus();});on('rankPrev','click',()=>{showRankPage(rankPage-1);});
+  const accounts=document.querySelector(".staff-accounts");
+ if(accounts&&managesCommunity(homeRole)){
+  accounts.innerHTML='<h2 class="home-section-heading">系統管理</h2><div class="home-grid"><a class="home-module module-entry" href="#/home?view=people"><span class="module-label">人員名冊</span><span>→</span></a><a class="home-module module-entry" href="#/home?view=people&amp;panel=accounts"><span class="module-label">登入帳號管理</span><span>→</span></a></div>';
+  if(homeRole==='system_admin')track(mountReleaseEntry(accounts,rpc).catch(()=>{}));
+ }
+ const archivePanel=document.querySelector("#archivePlan");if(archivePanel)bindArchivePlan(archivePanel);const calendar=document.querySelector('.community-calendar');if(calendar&&preparation)calendar.innerHTML='<h2>社區行事曆</h2><div class="preparation-inline"><span class="preparation-tag">即將開放</span><h3>功能準備中</h3><p>行事曆開放後，可在這裡查看社區安排。</p></div>';if(calendar&&!preparation)mountCalendar(calendar,calendarRequest);mapResizeObserver?.disconnect();if($('.map-shell')){fitParkingMap();mapResizeObserver=new ResizeObserver(fitParkingMap);mapResizeObserver.observe($('.map-shell'));}const on=(id,event,fn)=>{const el=$('#'+id);if(el)el.addEventListener(event,fn);};on('registrationQr','click',showRegistrationQr);on('homeTop','click',()=>{window.scrollTo(0,0);document.querySelector('.home-account-bar button')?.focus();});on('rankPrev','click',()=>{showRankPage(rankPage-1);});
  on('rankNext','click',()=>{showRankPage(rankPage+1);});
  on('rankPage','change',e=>{showRankPage(Number(e.target.value));});
- on('historyForm','submit',e=>{e.preventDefault();historyYear=$('#historyYear').value;historyHousehold=$('#historyHousehold').value.trim();historySpot=$('#historySpot').value;draw();});on('historyClear','click',()=>{historyYear='';historyHousehold='';historySpot='';draw();});on('historyRetry','click',loadHistory);on('historyExport','click',exportHistory);on('switchMode','click',()=>changeMode(mode==='demo'?'cloud':'demo'));on('demoEntry','click',()=>changeMode('demo'));on('retry','click',()=>load());on('building','change',e=>{formState.building=e.target.value;formState.household=households.find(h=>h.id.replace(/-\d+F$/,'')===formState.building).id;formState.quantity=1;formState.consent=false;formState.token='';receipt=null;draw();});on('household','change',e=>{formState.household=e.target.value;formState.quantity=1;formState.consent=false;formState.token='';receipt=null;draw();});on('quantity','change',e=>formState.quantity=Number(e.target.value));on('consent','change',e=>formState.consent=e.target.checked);on('modifyToken','input',e=>formState.token=e.target.value.trim());on('registerForm','submit',async e=>{e.preventDefault();if(!formState.consent)return toast('請先閱讀並勾選同意管理辦法');await submitRegister(formState.quantity);});on('cancelReg','click',()=>ask('取消年度登記',`確定取消 ${formState.household} 的登記？需使用原修改碼。`,()=>submitRegister(0)));on('copyToken','click',()=>navigator.clipboard.writeText(receipt.token).then(()=>toast('修改碼已複製')).catch(()=>toast('請長按或選取修改碼複製')));on('mapFit','click',()=>{mapZoom=1;draw();});on('zoomIn','click',()=>{mapZoom=Math.min(2.4,+(mapZoom+.1).toFixed(1));draw();});on('zoomOut','click',()=>{mapZoom=Math.max(.5,+(mapZoom-.1).toFixed(1));draw();});on('mapStyle','click',()=>{mapStyle=mapStyle==='plan'?'grid':'plan';draw();});on('toggleTable','click',()=>{drawer=drawer==='lots'?'registrations':'lots';draw();});document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(['reopen','lock','draw','waive'].includes(b.dataset.action))ask(b.textContent,b.dataset.action==='reopen'?'解除名單鎖定後，原有登記會保留。如需住戶補登或修改，請另按「重新開放收件」。':b.dataset.action==='draw'?'將一次產生全部順位並保存，本次不能重抽。':b.dataset.action==='lock'?'鎖定後住戶將無法新增或修改登記。':'僅放棄目前名額，不影響同戶另一個名額。',()=>act(b.dataset.action));else act(b.dataset.action);});document.querySelectorAll('[data-spot]:not(:disabled)').forEach(b=>b.onclick=()=>act(current()?.spot?'change_pending':'pending',Number(b.dataset.spot)));on('editSpot','click',()=>{editingRank=state.event.current_rank;broadcastDisplay(state);draw();});on('cancelEdit','click',()=>{editingRank=null;broadcastDisplay(state);draw();});on('propose','click',()=>act('pending',Number($('#spotNumber').value)));on('spotNumber','keydown',e=>{if(e.key==='Enter'){e.preventDefault();act('pending',Number(e.target.value));}});on('delegate','click',()=>{const n=available(state)[0];if(!n)return toast('已無可用車位');ask('未到場代排',`建議依編號安排 ${n} 號，請管理中心核對後再確認選位。`,()=>act('delegate',n));});on('exportResults','click',()=>openRosterExport({getSnapshot:()=>mode==='demo'?Promise.resolve(state):rpc('snapshot',{},true),loadTemplate:()=>fetchPrivateAsset(config,session?.access_token,'roster-template.jpg'),exportCSV,canExport:()=>!!session&&!!state?.is_admin,onError:toast}));on('print','click',()=>window.print());on('issueRegistrationCode','click',issueRegistrationCode);on('showApplicationReview','click',()=>$('#applicationReview')?.scrollIntoView({behavior:'smooth',block:'start'}));on('showAnnualLookup','click',()=>{$('#annualLookup')?.scrollIntoView({behavior:'smooth',block:'start'});$('#lookup')?.focus({preventScroll:true});});on('lookup','input',e=>lookQuery=e.target.value);on('annualLookupForm','submit',e=>{e.preventDefault();draw();$('#lookup')?.focus();});on('clearAnnualLookup','click',()=>{lookQuery='';draw();});on('resetDemo','click',()=>ask('重設現場演練模式','只重設目前演練進度，不影響本年度登記與選位結果。',()=>{saveDemo(demoSeed());state=null;load();}));on('fullscreen','click',()=>document.documentElement.requestFullscreen?.().catch(()=>toast('請使用瀏覽器全螢幕功能')));on('logout','click',()=>logoutSession());on('loginForm','submit',async e=>{e.preventDefault();if(loginPending)return;const email=$('#email').value.trim(),password=$('#password').value;loginPending=true;const finishProgress=beginLoginProgress(e.currentTarget);try{session=await api('/auth/v1/token?grant_type=password',{email,password});sessionStorage.setItem(idleKey,String(Date.now()));session.expires_at=Date.now()/1000+session.expires_in;sessionStorage.setItem(authKey,JSON.stringify(session));await load();if(!healthy)throw Error(connectionError||'首頁資料載入失敗，請重新連線。');if(state?.is_admin){location.hash='/home';}else toast('已登入，但此帳號未獲管理權限');}catch(err){const message=['TimeoutError','AbortError'].includes(err.name)?'連線逾時，請確認網路後重試。':err.message||'登入未完成，請稍後重試。';toast(message);}finally{finishProgress();loginPending=false;}});return Promise.allSettled(ready);}
+ on('historyForm','submit',e=>{e.preventDefault();historyYear=$('#historyYear').value;historyHousehold=$('#historyHousehold').value.trim();historySpot=$('#historySpot').value;draw();});on('historyClear','click',()=>{historyYear='';historyHousehold='';historySpot='';draw();});on('historyRetry','click',loadHistory);on('historyExport','click',exportHistory);on('switchMode','click',()=>changeMode(mode==='demo'?'cloud':'demo'));on('demoEntry','click',()=>changeMode('demo'));on('retry','click',()=>load());on('building','change',e=>{formState.building=e.target.value;formState.household=households.find(h=>h.id.replace(/-\d+F$/,'')===formState.building).id;formState.quantity=1;formState.consent=false;formState.token='';receipt=null;draw();});on('household','change',e=>{formState.household=e.target.value;formState.quantity=1;formState.consent=false;formState.token='';receipt=null;draw();});on('quantity','change',e=>formState.quantity=Number(e.target.value));on('consent','change',e=>formState.consent=e.target.checked);on('modifyToken','input',e=>formState.token=e.target.value.trim());on('registerForm','submit',async e=>{e.preventDefault();if(!formState.consent)return toast('請先閱讀並勾選同意管理辦法');await submitRegister(formState.quantity);});on('cancelReg','click',()=>ask('取消年度登記',`確定取消 ${formState.household} 的登記？需使用原修改碼。`,()=>submitRegister(0)));on('copyToken','click',()=>navigator.clipboard.writeText(receipt.token).then(()=>toast('修改碼已複製')).catch(()=>toast('請長按或選取修改碼複製')));on('mapFit','click',()=>{mapZoom=1;draw();});on('zoomIn','click',()=>{mapZoom=Math.min(2.4,+(mapZoom+.1).toFixed(1));draw();});on('zoomOut','click',()=>{mapZoom=Math.max(.5,+(mapZoom-.1).toFixed(1));draw();});on('mapStyle','click',()=>{mapStyle=mapStyle==='plan'?'grid':'plan';draw();});on('toggleTable','click',()=>{drawer=drawer==='lots'?'registrations':'lots';draw();});document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(['reopen','lock','draw','waive'].includes(b.dataset.action))ask(b.textContent,b.dataset.action==='reopen'?'解除名單鎖定後，原有登記會保留。如需住戶補登或修改，請另按「重新開放收件」。':b.dataset.action==='draw'?'將一次產生全部順位並保存，本次不能重抽。':b.dataset.action==='lock'?'鎖定後住戶將無法新增或修改登記。':'僅放棄目前名額，不影響同戶另一個名額。',()=>act(b.dataset.action));else act(b.dataset.action);});document.querySelectorAll('[data-spot]:not(:disabled)').forEach(b=>b.onclick=()=>act(current()?.spot?'change_pending':'pending',Number(b.dataset.spot)));on('editSpot','click',()=>{editingRank=state.event.current_rank;broadcastDisplay(state);draw();});on('cancelEdit','click',()=>{editingRank=null;broadcastDisplay(state);draw();});on('propose','click',()=>act('pending',Number($('#spotNumber').value)));on('spotNumber','keydown',e=>{if(e.key==='Enter'){e.preventDefault();act('pending',Number(e.target.value));}});on('delegate','click',()=>{const n=available(state)[0];if(!n)return toast('已無可用車位');ask('未到場代排',`建議依編號安排 ${n} 號，請管理中心核對後再確認選位。`,()=>act('delegate',n));});on('exportResults','click',()=>openRosterExport({getSnapshot:()=>mode==='demo'?Promise.resolve(state):rpc('snapshot',{},true),loadTemplate:()=>fetchPrivateAsset(config,session?.access_token,'roster-template.jpg'),exportCSV,canExport:()=>!!session&&!!state?.is_admin,onError:toast}));on('print','click',()=>window.print());on('issueRegistrationCode','click',issueRegistrationCode);on('showApplicationReview','click',()=>$('#applicationReview')?.scrollIntoView({behavior:'smooth',block:'start'}));on('showAnnualLookup','click',()=>{$('#annualLookup')?.scrollIntoView({behavior:'smooth',block:'start'});$('#lookup')?.focus({preventScroll:true});});on('lookup','input',e=>lookQuery=e.target.value);on('annualLookupForm','submit',e=>{e.preventDefault();draw();$('#lookup')?.focus();});on('clearAnnualLookup','click',()=>{lookQuery='';draw();});on('resetDemo','click',()=>ask('重設現場演練模式','只重設目前演練進度，不影響本年度登記與選位結果。',()=>{saveDemo(demoSeed());state=null;load();}));on('fullscreen','click',()=>document.documentElement.requestFullscreen?.().catch(()=>toast('請使用瀏覽器全螢幕功能')));on('logout','click',()=>logoutSession());on('reliefActivate','submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]'),status=form.querySelector('[role=status]');
+ if(button.disabled)return;
+ status.textContent='啟用中…';
+ button.disabled=true;
+ try{await reliefRequest('activate',{account:form.elements.account.value.trim().toUpperCase(),code:form.elements.code.value,password:form.elements.newPassword.value});status.textContent='';form.dispatchEvent(new Event('activated'));}
+ catch(err){status.textContent=err.message;}finally{button.disabled=false;}
+ });on('loginForm','submit',async e=>{e.preventDefault();if(loginPending)return;const email=$('#email').value.trim(),password=$('#password').value;loginPending=true;const finishProgress=beginLoginProgress(e.currentTarget,accessLoading("正在登入"));try{session=/^(GUARD0[1-3]|NEXT0[1-7])$/i.test(email)?(await reliefRequest('login',{account:email.toUpperCase(),password})).session:await api('/auth/v1/token?grant_type=password',{email,password});sessionStorage.setItem(idleKey,String(Date.now()));session.expires_at=Date.now()/1000+session.expires_in;sessionStorage.setItem(authKey,JSON.stringify(session));finishProgress();beginPageLoading();if(location.hash==='#/home')await load();else location.hash='/home';}catch(err){const message=['TimeoutError','AbortError'].includes(err.name)?'連線逾時，請確認網路後重試。':err.message||'登入未完成，請稍後重試。';toast(message);}finally{finishProgress();loginPending=false;}});return Promise.allSettled(ready);}
 function issueRegistrationCode(){
  if(mode==='demo')return toast('演練模式不核發雲端驗證碼');
  const modal=$('#modal');

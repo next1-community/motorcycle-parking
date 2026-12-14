@@ -1,0 +1,66 @@
+#finance-entry .gx{display:flex;align-items:center;gap:14px;color:#123f39;background:white;border:1px solid #d6e3dc;padding:20px;border-radius:17px;font-weight:700;text-decoration:none;transition:background .16s,border-color .16s,box-shadow .16s}
+#finance-entry .gx:hover,#finance-entry .gx:focus-visible{background:#f4fcf8;border-color:#148069;box-shadow:0 5px 15px #16493613}
+.gx i{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:15px;background:#e5f4ed;color:#116454}
+.gx.rules i{background:#fbf1dc;color:#946720}.gx.vendors i{background:#ebf1fd;color:#365c8d}
+.gx svg{width:26px;height:26px}.gx>svg{width:19px;margin-left:auto;flex:none}.gx small{display:block;color:#5b706b;font:400 13px/1.6 system-ui;margin-top:4px}
+.view-home .community-home .community-cover{min-height:0;height:auto;padding:30px 34px;border-radius:20px;background-position:center 48%}
+.view-home .community-home .community-cover h1{font-size:clamp(24px,3vw,38px);line-height:1.25}
+.view-home .community-home .community-cover p{margin:8px 0 0;font-size:15px}
+.view-home .home-account-bar .idle-clock{border-radius:24px!important;border:1px solid #ffffff50!important;font-variant-numeric:tabular-nums}
+.view-home .community-calendar .cal-grid button[aria-pressed=true]{background:#126654;color:white;border-radius:14px}
+.view-home .cal-agenda article{border-left:3px solid #198268;padding:12px;background:#f4f8f5;border-radius:8px}
+.view-home .cal-tools button:hover{outline:2px solid #317c71}
+#gx{max-width:1080px;margin:20px auto;color:#173f3b}
+#gx h1{font-size:28px;margin:22px 0}
+#gx form,.gbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#gx input,#gx select,#gx button,.dial{font:inherit;padding:11px 14px;border-radius:11px;border:1px solid #ccdcd5;min-width:0;background:white;color:#164c43;width:auto}
+#gx form>input{flex:1;width:100px}
+#gx select{padding-right:6px}
+#gx form button,#gx button[aria-pressed=true],#gx dialog button:not(.gc),.dial{background:#106959;color:white;font-weight:600}
+#gx h2{font-size:20px;margin-right:auto}
+#gx .gbar{margin-top:22px}
+#gx .legend{color:#536e65;font-size:14px}
+.gpan{overflow:auto;background:white;border-radius:18px;padding:10px;max-height:65vh}
+.gpan>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:7px}
+.gpan.diagram>div{display:block;position:relative;min-width:1043px;aspect-ratio:1043/960}
+.gpan.diagram svg{width:100%;height:100%;display:block}
+#gx .gpan button{padding:0;min-height:44px;font-weight:700}
+#gx .diagram button{position:absolute;transform:translate(-50%,-50%);width:32px;min-height:32px;border-radius:9px;font-size:14px}
+#gx .gpan .s-assigned{background:#d7efe4;color:#085b47;border-color:#6bb59b}
+#gx .gpan :is(.s-unavailable,.s-not_recorded){background:#e7e9ea;color:#596468}
+#gx .gpan button[aria-pressed=true]{background:#245caa;color:white}
+#gx dialog{position:fixed;inset:0;margin:auto;border:0;border-radius:20px;width:min(400px,92vw);max-height:90dvh;padding:25px;color:inherit;overflow:auto}
+#gx dialog::backdrop{background:#092e32aa}
+#gx dialog h2{margin-top:6px}
+#gx .gc{float:right;padding:5px 12px;font-size:20px}
+#gx dialog form{display:grid;gap:13px}
+#gx dialog input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box}
+#gx dialog button:not(.gc){margin:4px}
+#gx :focus-visible{outline:3px solid #d19b41;outline-offset:2px}
+@media(max-width:650px){#finance-entry .gx{padding:13px;gap:11px}.gx i{width:41px;height:41px}.view-home .community-home .community-cover{padding:21px 17px}#gx form{font-size:14px}#gx input,#gx select,#gx button{padding:10px 8px}#gx form>input{width:75px;font-size:16px}}
+#app .community-home .community-cover{min-height:0;padding:26px 30px;border-radius:18px}
+#app .community-home .community-cover h1{font-size:clamp(23px,3vw,36px)}
+#app .community-home .community-cover p{font-size:14px;margin-top:6px}
+#app .home-account-bar .idle-clock{padding:6px 11px!important;line-height:1.3!important}
+#app .mobile-agenda{background:#e5f2eb;border:0;color:#174d41}
+#app .mobile-agenda summary{font-weight:650;padding:3px 0}
+#app .community-calendar .cal-tools [data-add]{border-radius:22px;background:#126959;color:white;border:0;padding:10px 16px}
+#app .cal-grid button.today{box-shadow:inset 0 0 0 2px #28887b}
+#app .cal-grid button:hover{outline:2px solid #78ae9e;outline-offset:-2px}
+#gx dialog button:not(.gc),#gx .dial{display:block;box-sizing:border-box;width:100%;margin:12px 0 0;text-align:center;text-decoration:none;padding:13px}
+#gx dialog p{background:#f3f7f5;padding:12px 14px;margin:7px 0;border-radius:10px}
+#gx .legend{line-height:1.8;font-size:13px}
+#gx select{appearance:none;padding-right:30px;background:linear-gradient(45deg,transparent 50%,#155448 50%) right 16px center/5px 5px no-repeat,linear-gradient(135deg,#155448 50%,transparent 50%) right 11px center/5px 5px no-repeat white}
+#gx .diagram>div svg{fill:none;stroke:#627773}
+#gx .diagram>div text{fill:#374f4d;stroke:none}
+#gx .gbar button[disabled]{opacity:.55}
+@media(max-width:650px){#app .community-home .community-cover{padding:20px}#gx .gbar h2{font-size:17px}#gx form>button{min-width:56px}#gx .gpan:not(.diagram)>div{grid-template-columns:repeat(5,1fr)}}
+#gx .diagram .motorcycle-bays .stall{fill:#fff;stroke:#327465;stroke-width:1.7;stroke-linejoin:round;cursor:pointer;pointer-events:all}
+#gx .diagram .stall.s-assigned{fill:#d8f0e5}
+#gx .diagram .stall:is(.s-not_recorded,.s-unavailable){fill:#d9dfe1;stroke:#77868a}
+#gx .diagram .stall.chosen{fill:#bfdbff;stroke:#19589e;stroke-width:2.6}
+#gx .diagram button{background:transparent;border:0;box-shadow:none;color:#114c3d}
+#gx .diagram button[aria-pressed=true]{background:#245caa;color:white}
+#gx .gpan.diagram button,#gx .gpan.diagram button[aria-pressed=true]{display:grid;place-items:center;min-width:0;min-height:0;line-height:1;font-size:13px;border-radius:0;color:#123e36;background:transparent;border:0;padding:0;margin:0}
+#gx .gpan.diagram button:hover{outline:2px solid #126959;outline-offset:-2px}
+#gx .gpan.diagram button[aria-pressed=true]{color:#12448c;outline:2px solid #19589e;outline-offset:-2px}
