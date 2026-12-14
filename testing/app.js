@@ -60,6 +60,7 @@ function idleExpired(){
  void logoutSession(true);return true;
 }
 async function logoutSession(expired=false){
+ stopReader?.();
  if(logoutPromise)return logoutPromise;
  logoutPromise=(async()=>{
   try{
@@ -471,7 +472,76 @@ function showRegistrationQr() {
   }, {once:true});
   dialog.showModal();
 }
-function bind(){bindAccess();const ready=[];const track=promise=>ready.push(promise);const peoplePage=document.querySelector(".people-page");if(peoplePage)track(mountPeople(peoplePage,rpc,(id,account)=>reliefRequest('issue',{assignmentId:id,account})));const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
+// Access hints carry no identity or credentials and can only trigger revalidation.
+const rulesSignals=new BroadcastChannel(prefix+'-rules-access-v1');
+let stopReader;
+async function notifyAccess(operation){
+ const result=await operation;
+ try{rulesSignals.postMessage('recheck');}catch{}
+ return result;
+}
+function peopleRpc(name,...args){
+ const request=rpc(name,...args);
+ return ['people_change','people_bind'].includes(name)?notifyAccess(request):request;
+}
+function watchReader(reader){
+ const user=session?.user?.id, role=homeRole, life=new AbortController();
+ let revision=0, timer, deadline, stopped=false, pending, paused=document.hidden;
+ const maskReader=hide=>{
+   if(hide)reader.style.setProperty("display","none","important");
+   else reader.style.removeProperty("display");
+ };
+ const valid=()=>!stopped && reader.isConnected && location.hash==='#/home?view=rules' &&
+   user && session?.user?.id===user && !logoutPromise;
+ function stop(){
+   stopped=true;revision++;clearTimeout(timer);clearTimeout(deadline);life.abort();
+   reader.replaceChildren();
+ }
+ function lock(message){
+   stop();maskReader(false);reader.textContent=message;
+ }
+ const deny=()=>lock('無法存取，目前無此功能的閱讀權限。');
+ function check(mask=true){
+   if(!valid()){stop();return Promise.resolve(false);}
+   if(mask)maskReader(true);
+   clearTimeout(timer);clearTimeout(deadline);
+   const ticket=++revision;
+   deadline=setTimeout(()=>{if(ticket===revision)lock('權限確認逾時，請重新整理。');},5000);
+   pending=(async()=>{
+     try{
+       const current=await rpc('my_role',{},true);
+       if(ticket!==revision)return false;
+       if(!valid()||!Object.hasOwn(roleNames,current)||current!==role){deny();return false;}
+       clearTimeout(deadline);
+       maskReader(paused);
+       if(!paused)timer=setTimeout(()=>check(false),3000);
+       return true;
+     }catch{
+       if(ticket===revision)lock('無法確認閱讀權限，請重新整理。');
+       return false;
+     }
+   })();
+   return (async()=>{
+     let latest,result;
+     do{latest=pending;result=await latest;}while(latest!==pending);
+     return result && valid();
+   })();
+ }
+ function pause(){
+   paused=true;maskReader(true);clearTimeout(timer);
+ }
+ function resume(){paused=false;check();}
+ const opt={signal:life.signal};
+ document.addEventListener('visibilitychange',()=>document.hidden?pause():resume(),opt);
+ window.addEventListener('pagehide',pause,opt);
+ window.addEventListener('pageshow',resume,opt);
+ window.addEventListener('focus',resume,opt);
+ window.addEventListener('hashchange',()=>{if(!valid())stop();},opt);
+ rulesSignals.addEventListener('message',e=>{if(e.data==='recheck')check();},opt);
+ stopReader=stop;
+ return {valid,check,lock,signal:life.signal};
+}
+function bind(){stopReader?.();stopReader=null;bindAccess();const ready=[];const track=promise=>ready.push(promise);const peoplePage=document.querySelector(".people-page");if(peoplePage)track(mountPeople(peoplePage,peopleRpc,(id,account)=>notifyAccess(reliefRequest('issue',{assignmentId:id,account}))));const tenancyPage=document.querySelector('#tenancyPage');if(tenancyPage)track(mountTenancyMap(tenancyPage));const tenancyEntry=document.querySelector('#tenancyEntry');if(tenancyEntry&&session)track(rpc('my_role',{},true).then(role=>{if(tenancyEntry.isConnected&&['manager','system_admin'].includes(role))tenancyEntry.innerHTML='<h2 class="home-section-heading">使用期間管理</h2><a class="home-module module-entry" href="'+location.pathname+location.search+'#/parking?view=changes">本年度車位異動 <span aria-hidden="true">→</span></a>';}));const releasePage=document.querySelector('.release-page');if(releasePage)track(mountReleaseHistory(releasePage,rpc));if(session&&isOperator())track(rpc('my_role',{},true).then(role=>{roleSession=session?.user?.id;roleLabel=roleNames[role]||'';updateIdleClock();}).catch(()=>{}));if(session&&state?.is_admin&&route()==='admin'&&adminSection!=='history'&&!privatePlan&&!privatePlanRequest){loadPrivatePlan().then(()=>{if(session)draw();}).catch(()=>{});}
  const finance=document.querySelector('#finance');
   if(document.getElementById('gx'))track(mountGuard(document.getElementById('gx'),rpc,config,session?.access_token,managesCommunity(homeRole)));
   const entry=document.querySelector('#finance-entry');
@@ -484,13 +554,16 @@ function bind(){bindAccess();const ready=[];const track=promise=>ready.push(prom
     entry.innerHTML = '<h2 class="home-section-heading">社區營運</h2><div class="home-grid">'+cards+'</div>';
   }).catch(()=>{entry.textContent='無法讀取功能權限，請重新整理後重試。';}));
   const reader=document.querySelector('#rulesReader div');
-  if(reader)track((async()=>{
+  if(reader){
+   const access=watchReader(reader);
+   track((async()=>{
     await ensureSession();
     const response=await fetch(config.url+'/rest/v1/next1_rules_library?select=sections&order=id',{
       headers:{apikey:config.key,Authorization:'Bearer '+session.access_token},cache:'no-store',signal:AbortSignal.timeout(15000)
     });
     if(!response.ok)throw Error();
     const documents=await response.json();
+    if(!access.valid()||!(await access.check()))return;
     reader.textContent=documents.length?'':'目前沒有可閱讀的規約。';
     for(const {sections} of documents){
       const group=document.createElement('details');
@@ -547,10 +620,14 @@ function bind(){bindAccess();const ready=[];const track=promise=>ready.push(prom
         nav.append(label,links);
         article.querySelector('.rule-name')?.after(nav);
       }
-      group.append(article);
+      group.addEventListener('toggle',async()=>{
+        article.remove();
+        if(group.open && await access.check(false) && group.open && access.valid())group.append(article);
+      },{signal:access.signal});
       reader.append(group);
     }
-  })().catch(()=>reader.textContent='無法讀取規約，請確認登入狀態與閱讀權限。'));
+  })().catch(()=>{if(access.valid())access.lock('無法讀取規約，請確認登入狀態與閱讀權限。');}));
+  }
   const vendors=document.querySelector('#vendors');
   if(vendors)track(rpc('my_role',{},true).then(role=>{
     if(['manager','committee','system_admin'].includes(role))return showVendors(vendors,location.hash.endsWith('renewals'),config,async()=>{await ensureSession();return session?.access_token;});
