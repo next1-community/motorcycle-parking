@@ -16,3 +16,47 @@
 @media(max-width:850px){#practice .ops{position:static}#practice .admin-grid{grid-template-columns:1fr}}
 #practice .admin-grid{scroll-margin-top:76px}#practice .ops{font-size:14px}#practice .ops button{min-height:36px}#practice .card{min-width:0}
 @media(min-width:851px){#practice .admin-grid{grid-template-columns:minmax(305px,32%) minmax(0,1fr)}#practice .admin-grid>.card{padding:16px}#practice .map-shell{max-height:68vh}#practice .parking-diagram{--map-fit-width:min(71vh,100%)}#practice .map-head h2{font-size:20px}#practice .map-controls,#practice .parking-legend{margin:5px 0}}
+
+@media(max-width: 760px){
+ .view-parking #app .community-home{margin:12px auto;min-width:0}
+ .view-parking #app .community-home :is(.home-module,.annual-lookup){padding:16px;min-width:0;border-radius:14px;min-height:0}
+ .view-parking #app #annualLookup{margin:12px 0 0;box-shadow:none}
+ .view-parking #app #annualLookup h2,.view-parking #app .home-module h3{font-size:18px;line-height:1.4;margin:0}
+ .view-parking #app #annualLookupForm{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center;margin:12px 0}
+ .view-parking #app #annualLookupForm label{grid-column:1/-1;font-size:14px}
+ .view-parking #app #annualLookupForm :is(input,button){width:100%;min-width:0;height:46px;margin:0;padding:0 8px;font-size:16px}
+ .view-parking #app #annualLookup .muted{margin:0;font-size:14px;line-height:1.6}
+ .view-parking #app .home-section-heading{font-size:18px;margin:24px 0 10px}
+ .view-parking #app .home-actions a,.view-parking #app #practiceOpen{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:16px;border-radius:10px}
+ .view-parking #app #practiceOpen{background:#fff6e6;color:#874000;border:1px solid #ce9b58;margin:12px 0 0;padding:12px}
+ .view-parking #app .home-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .view-parking #app .module-entry{font-size:17px}
+ #practice{padding:0 12px 28px}
+ #practice .ops{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin:0 -12px 12px;padding:12px}
+ #practice .ops b{grid-column:1/3}
+ #practice .ops button{padding:6px;font-size:14px;min-height:44px;white-space:normal}
+ #practice .ops [data-do=screen]{grid-column:1}
+ #practice .ops .health{font-size:12px}
+ #practice :is(.admin-grid,.card,.pagehead,.toolbar,.spot-input,.map-head,.map-controls,.admin-progress,.flow-action){min-width:0;max-width:100%;flex-wrap:wrap}
+ #practice .card{padding:14px}
+ #practice .admin-grid{scroll-margin-top:8px}
+ #practice .admin-stage .house{font-size:26px}
+ #practice .admin-stage .rank-number{font-size:34px}
+ #practice :is(.spot-input input,.toolbar input,button){min-width:0;max-width:100%}
+ #practice .map-shell{overflow:auto}
+ #practice .parking-diagram{--map-fit-width:530px}
+ #practice table{width:100%;min-width:0}
+ #practice td{white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:540px){
+ .view-parking #app #annualLookupForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .view-parking #app #annualLookupForm input{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .view-parking #app #archivePlan summary{font-size:17px}
+ #practice .admin-progress li b{display:block;text-wrap:balance;line-height:1.45}
+ #practice .admin-progress li small{font-size:11px}
+ #practice .admin-progress .flow-action button,#practice .spot-input button{width:100%;min-height:44px}
+ #practice .admin-stage .toolbar button{min-height:44px}
+ #practice .admin-grid{scroll-margin-top:6px}
+}
