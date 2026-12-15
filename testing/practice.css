@@ -1,0 +1,9 @@
+#practice{background:#f6faf9;color:#143832;width:min(94vw,800px);max-height:92dvh;padding:24px;border:0;border-radius:20px;font:16px/1.65 system-ui;overflow:auto;margin:auto}
+#practice::backdrop{background:#04212bd6}#practice header{display:block;position:static;background:#ffe7bd;color:#753900;padding:12px;border-radius:10px;font-weight:700;line-height:48px}
+#practice button,#practiceOpen{background:#10685f;color:white;border:0;border-radius:8px;padding:10px 14px;margin:4px;font:600 16px system-ui;cursor:pointer}
+#practiceOpen{background:#944600}#practice [data-do=exit]{float:right}#practice [data-do=erase],#practice [data-do=waive]{background:#963d30}
+#practice .spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));margin:16px 0}
+#practice .spots button{padding:12px 0}#practice button:disabled{background:#dde4e1;color:#5d6561;text-decoration:line-through;cursor:default}
+#practice input[type=number]{width:75px}#practice input{max-width:100%}#practice details{padding:12px 0;border-top:1px solid #cad8d3}#practice summary{cursor:pointer;font-weight:600}
+
+#practice .quick{background:#623998}

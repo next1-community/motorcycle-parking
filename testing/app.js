@@ -19,6 +19,12 @@ import {renderRegistrationBoard} from './roster.mjs?v=20261201-time3';
 import {filterArchive,demoArchive,renderHistory} from '../history.mjs?v=20261107-admin-1';
 const testing = /\/testing(?:\/(?:index\.html)?)?$/.test(location.pathname);
 const {config} = await import('./config.js');
+const practiceEnabled=testing && config.url==='https://hhuzbripafzspeswplvx.supabase.co' && ['next1-community-testing.pages.dev','localhost','127.0.0.1'].includes(location.hostname);
+document.addEventListener('click',async ev=>{
+ if(!practiceEnabled||ev.target.id!=='practiceOpen'||!session||document.querySelector('#practice'))return;
+ const {openPractice}=await import('./practice.mjs');
+ openPractice(async()=>session&&!logoutPromise?rpc('my_role',{},true):null,loadPrivatePlan);
+});
 import {applyLayout} from './layout.mjs';
 import {renderMap} from '../private-map.mjs?v=20261130-private1';
 import {households,demoSeed,demoAction,available,rules,VERSION} from '../engine.mjs';
@@ -62,6 +68,7 @@ function idleExpired(){
 }
 async function logoutSession(expired=false){
  stopReader?.();
+ document.querySelector('#practice')?.close();
  if(logoutPromise)return logoutPromise;
  logoutPromise=(async()=>{
   try{
@@ -298,6 +305,7 @@ function homeView(){
   <details class="home-module" id="archivePlan"><summary style="cursor:pointer;font-weight:700;font-size:1.25rem">車位平面圖 · 2026 年度</summary><div class="archive-plan-body"></div></details>
   ${annualLookup().replace("戶別登記與選位查詢","依戶別查詢車位編號")}<h2 class="home-section-heading">年度抽籤作業</h2><section class="home-module"><h3>2027 年度機車位抽籤</h3>
   <p>${status}${state.event.phase==='selecting'?' · 目前第 '+Number(state.event.current_rank)+' 順位':''}</p><div class="home-actions"><a href="#/admin">${action} →</a></div></section>
+  ${practiceEnabled&&(state.is_admin||managesCommunity(homeRole))?'<button id="practiceOpen">測試站限定｜抽籤演練管理</button>':''}
   <section id="tenancyEntry"></section><h2 class="home-section-heading">查詢與現場作業</h2><div class="home-grid">
   <a class="home-module module-entry" href="#/admin?view=history">歷年中籤紀錄 →</a>
   <div class="registration-tools"><a class="home-module module-entry" href="${pageLink('register')}" target="_blank" rel="noopener">住戶登記申請 ↗</a><button type="button" id="registrationQr" aria-label="顯示登記 QR Code" title="顯示登記 QR Code" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h9v9H2zM4 4v5h5V4zM13 2h9v9h-9zM15 4v5h5V4zM2 13h9v9H2zM4 15v5h5v-5z"/><path d="M5 5h3v3H5zm11 0h3v3h-3zM5 16h3v3H5zm8-3h4v2h-2v3h-2zm6 0h3v4h-3zm-2 4h2v3h3v2h-5zm-4 3h2v2h-2z"/></svg></button></div>
