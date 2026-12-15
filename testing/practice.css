@@ -1,9 +1,18 @@
-#practice{background:#f6faf9;color:#143832;width:min(94vw,800px);max-height:92dvh;padding:24px;border:0;border-radius:20px;font:16px/1.65 system-ui;overflow:auto;margin:auto}
-#practice::backdrop{background:#04212bd6}#practice header{display:block;position:static;background:#ffe7bd;color:#753900;padding:12px;border-radius:10px;font-weight:700;line-height:48px}
-#practice button,#practiceOpen{background:#10685f;color:white;border:0;border-radius:8px;padding:10px 14px;margin:4px;font:600 16px system-ui;cursor:pointer}
-#practiceOpen{background:#944600}#practice [data-do=exit]{float:right}#practice [data-do=erase],#practice [data-do=waive]{background:#963d30}
-#practice .spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));margin:16px 0}
-#practice .spots button{padding:12px 0}#practice button:disabled{background:#dde4e1;color:#5d6561;text-decoration:line-through;cursor:default}
-#practice input[type=number]{width:75px}#practice input{max-width:100%}#practice details{padding:12px 0;border-top:1px solid #cad8d3}#practice summary{cursor:pointer;font-weight:600}
-
-#practice .quick{background:#623998}
+#practice{width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--bg,#f4f5ef);color:#183b36;padding:0 2vw 40px;border:0;border-radius:0;margin:0;overflow:auto}
+#practice .ops{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:50;background:#123d3a;color:white;padding:10px 2vw;margin:0 -2vw 12px}
+#practice .ops b{color:#ffdb9d;margin-right:auto}
+#practice .ops button{padding:8px 12px;background:#f2faf7;color:#123d3a}
+#practice .ops [data-do=reset]{color:#ffdab1;background:transparent;border:1px solid #ffdab1}
+#practice .pagehead{margin:10px 0}#practice h1{font-size:26px}
+#practice .prevSpot{background:#efeaff;color:#473277;border-radius:12px;padding:10px;margin:10px 0}
+#practice .quick{background:#623998;color:white;margin:5px 3px 0 0}
+#practice .oldBay{outline:3px solid #873cf0;z-index:4}
+#practiceOpen{background:#944600;color:white}
+#practice .map-shell{max-height:75vh}
+#practice .admin-stage .rank-number{font-size:44px}
+#practice .admin-stage .house{font-size:32px}
+#practice .admin-stage{position:static}
+#practice [hidden]{display:none}
+@media(max-width:850px){#practice .ops{position:static}#practice .admin-grid{grid-template-columns:1fr}}
+#practice .admin-grid{scroll-margin-top:76px}#practice .ops{font-size:14px}#practice .ops button{min-height:36px}#practice .card{min-width:0}
+@media(min-width:851px){#practice .admin-grid{grid-template-columns:minmax(305px,32%) minmax(0,1fr)}#practice .admin-grid>.card{padding:16px}#practice .map-shell{max-height:68vh}#practice .parking-diagram{--map-fit-width:min(71vh,100%)}#practice .map-head h2{font-size:20px}#practice .map-controls,#practice .parking-legend{margin:5px 0}}

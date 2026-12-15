@@ -26,3 +26,16 @@ for(const [a,b,w] of [[1,0,0],[59,0,0],[60,0,0],[61,6,0],[61,6,1],[61,6,15],[61,
  assert.match(frame(s),/不得公告/)
  })
 }
+import {previous} from './rehearsal-stage.mjs'
+test('原車位跟隨戶別，改位確認前保留原選位',()=>{
+ let s=seed(1,0)
+ s.registrations[0].old=[3,28]
+ for(const cmd of ['lock','reopen','lock','draw','start'])s=step(s,cmd)
+ assert.deepEqual(previous(s),[3,28])
+ assert.throws(()=>step(s,'pending',3))
+ s=step(step(s,'pending',28),'confirm')
+ s=step(s,'change_pending',35)
+ assert.equal(s.lots[0].spot,28)
+ assert.equal(step(s,'change_cancel').lots[0].spot,28)
+ assert.equal(step(s,'change_confirm').lots[0].spot,35)
+})

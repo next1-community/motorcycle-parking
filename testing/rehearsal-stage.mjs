@@ -154,24 +154,18 @@ export function animateDraw(host,s){
 }
 
 export function previous(s){
- const households=[...new Set(s.lots.map(x=>x.household))]
- const idx=households.indexOf(s.lots[s.event.current_rank-1].household)
- if(idx===1)return [35,42]
- if(idx===3)return null
- if(idx===2)return []
- const rest=Array.from({length:59},(_,i)=>4+(24+i*7)%59).filter(n=>n!==35&&n!==42)
- const spot=rest[idx>3?idx-3:idx]
- return spot?[spot]:[]
+ const recorded=s.registrations.find(r=>r.household===s.lots[s.event.current_rank-1].household)?.old
+ return recorded??null
 }
 export function selection(s,plan,area){
- const order=s.lots,i=s.event.current_rank-1,l=order[i],pending=s.event.pending_spot,n=l.spot||pending
+ const order=s.lots,i=s.event.current_rank-1,l=order[i],pending=s.event.pending_spot,n=pending||l.spot
  const {points,bays}=plan,zoom=area===4
  const prior=()=>previous(s)
 function historyBox(){
  const list=prior()
  return '<section class="prior">◇　2026 原車位（模擬）'+(list?.length?list.map(n=>{
  const owner=order.find(l=>l.spot===n)
- const [kind,msg]=owner?owner.household===order[i].household?['yes','本戶已選']:['no','其他順位已選']:pending===n?['hold','暫選中']:n<4?['no','不開放']:['yes','目前可選']
+ const [kind,msg]=n<4?['no','不開放']:owner?owner.household===order[i].household?['yes','本戶已選']:['no','其他順位已選']:pending===n?['hold','暫選中']:['yes','目前可選']
  return `<div><b>${pad(n)} 號</b><span class="${kind}">${msg}</span></div>`
  }).join(''):'<div class="empty">'+(list?'前一年度無使用車位':'原車位資料待確認')+'</div>')+'</section>'
 }
@@ -191,7 +185,7 @@ function laneContext(state){
  return plan.svg.replace(/viewBox="[^"]+"/,'viewBox="'+view+'"').replace(/ preserveAspectRatio="[^"]+"/,'').replace('<svg ','<svg preserveAspectRatio="none" ').replace('</svg>',stallLines+pins()+'</svg>')
  }
  return `<aside><small>第 ${pad(i+1)} 順位　/　${order.length}</small><h1>${l.household}</h1><p>第 ${l.slot} 名額</p>
- ${historyBox()}<div class="choiceBox ${l.spot?'done':''}">${l.status==='waived'?'本次放棄':l.spot?(l.status==='delegated'?'代排完成':'✓ 選位成功'):pending?(s.event.pending_mode==='delegated'?'代排待確認':'請確認車位'):'請上前選位'}<strong>${n?pad(n)+' 號':l.status==='waived'?'—':'等待選號'}</strong></div>
+ ${historyBox()}<div class="choiceBox ${l.spot?'done':''}">${l.status==='waived'?'本次放棄':pending&&l.spot?'更改待確認':l.spot?(l.status==='delegated'?'代排完成':'✓ 選位成功'):pending?(s.event.pending_mode==='delegated'?'代排待確認':'請確認車位'):'請上前選位'}<strong>${n?pad(n)+' 號':l.status==='waived'?'—':'等待選號'}</strong></div>
  <div class="legend"><span class="key0">◇ 原車位僅供參考，不保留</span><br>● 可選　 <span class="key1">■ 暫選</span>　<span class="key2">■ 已選</span>　 <span class="key3">■ 不開放</span></div></aside>
  <div class="plan">${laneContext({lots:order})}</div>`
 }
