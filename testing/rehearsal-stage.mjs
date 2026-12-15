@@ -21,7 +21,7 @@ export function frame(s,page=0,reveal=false){
  ${list?`${reveal?ceremony:""}<main ${reveal?"hidden":""} class="results${reveal?" revealing":""}"><h1>${title}<small>${done?'已選 '+used+' 格　備取 '+s.lots.filter(x=>x.waitlist_rank).length+' 名':'共 '+count+' 個名額'}　 /　${idx+1} 頁，共 ${pages} 頁</small></h1><div class="cards">${items.slice(idx*12,idx*12+12).map(x=>`<div><i>${pad(x.rank)}</i><strong>${who(x)}</strong><em>${badge(x)}</em></div>`).join('')}</div></main>`:
  focus?`<main class="focus"><div><small>第 ${pad(n)} 順位　 /　共 ${count} 位</small><h1>${l.household}</h1><p>第 ${l.slot} 名額</p></div><section class="${confirmed?'ok':''}"><small>${title}</small><strong>${skip?'—':confirmed||p?pad(confirmed||p):'···'}</strong><p>${skip?'不列入備取':confirmed||p?'號車位':'等待選號'}</p></section></main>`:
  `<main class="intro"><small>2027　 /　勝輝 NEXT1 區分所有權人會議</small><h1>${title}</h1><p>${s.registrations.length} 戶登記　　 ${count} 個名額　　 59 格開放選位</p></main>`}
- <footer><span>${focus?'下一順位　'+(s.lots[n]&&used<59?who(s.lots[n]):'—'):list?'順位　 /　模擬戶別 · 名額'+(done?'　 /　結果（備取優先顯示）':''):'依抽籤順位選位　 ·　 請留意叫號'}</span><span>${done?'選位結束':'剩餘車位　'+(59-used)+' 格'}</span></footer></section>`
+ <footer><span>${focus?'下一順位　'+(s.lots[n]&&used<59?who(s.lots[n]):'—'):list?'順位　 /　戶別 · 名額'+(done?'　 /　結果（備取優先顯示）':''):'依抽籤順位選位　 ·　 請留意叫號'}</span><span>${done?'選位結束':'剩餘車位　'+(59-used)+' 格'}</span></footer></section>`
 }
 
 export function animateDraw(host,s){
@@ -129,7 +129,7 @@ export function animateDraw(host,s){
    if(u<4.05)label('第 '+pad(i+1)+' 順位',965,y,36,'#a5c5c9')
    else{
     ball(873,y,43,true);label(pad(i+1),850,y,36,'#392512')
-    label(b.lot.household,962,y,64);label('第 '+b.lot.slot+' 名額',1260,y,35,mint)
+    label(b.lot.household,962,y,Math.min(64,450/b.lot.household.length));label('第 '+b.lot.slot+' 名額',1260,y,35,mint)
    }
   }
   if(drawn){
@@ -145,7 +145,7 @@ export function animateDraw(host,s){
     c.globalAlpha=smooth((u-1.84)/.31)*(1-d);c.textAlign='center'
     arc(195,0,7,2,'#ffe2ad99');arc(206,u,u+1,4,gold);arc(206,u+Math.PI,u+Math.PI+1,4,gold)
     label('第 '+pad(i+1)+' 順位',0,-250,46,gold)
-    label(b.lot.household,0,-21,97,'#192e35');label('第 '+b.lot.slot+' 名額',0,61,38,'#402b1c')
+    label(b.lot.household,0,-21,Math.min(97,440/b.lot.household.length),'#192e35');label('第 '+b.lot.slot+' 名額',0,61,38,'#402b1c')
     c.restore()
    }
   }
@@ -163,7 +163,7 @@ export function selection(s,plan,area){
  const prior=()=>previous(s)
 function historyBox(){
  const list=prior()
- return '<section class="prior">◇　2026 原車位（模擬）'+(list?.length?list.map(n=>{
+ return '<section class="prior">◇　2026 原車位'+(list?.length?list.map(n=>{
  const owner=order.find(l=>l.spot===n)
  const [kind,msg]=n<4?['no','不開放']:owner?owner.household===order[i].household?['yes','本戶已選']:['no','其他順位已選']:pending===n?['hold','暫選中']:['yes','目前可選']
  return `<div><b>${pad(n)} 號</b><span class="${kind}">${msg}</span></div>`

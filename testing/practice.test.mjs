@@ -39,3 +39,15 @@ test('原車位跟隨戶別，改位確認前保留原選位',()=>{
  assert.equal(step(s,'change_cancel').lots[0].spot,28)
  assert.equal(step(s,'change_confirm').lots[0].spot,35)
 })
+import {fromSnapshot} from './practice.mjs'
+import {households} from '../engine.mjs'
+test('演練按戶別對應零、一或兩個原車位，拒絕重複配位',()=>{
+ const rows=households.slice(0,67).map(({id},i)=>[id,1,i===0?[4,5]:i===1?[3]:[]])
+ const s=step(step(fromSnapshot(rows),'lock'),'draw')
+ for(const l of s.lots){
+  s.event.current_rank=l.rank
+  assert.deepEqual(previous(s),rows.find(r=>r[0]===l.household)[2])
+ }
+ rows[2][2]=[4]
+ assert.throws(()=>fromSnapshot(rows))
+})

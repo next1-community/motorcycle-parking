@@ -67,3 +67,4 @@ main{top:16%;bottom:17%;text-align:center}h1,p{margin:0}main small{color:#a5f2df
 .plan .oldmark{pointer-events:none;stroke:#7327d3;stroke-width:4;fill:none;animation:locate 1s ease-in-out 2}
 @keyframes locate{50%{filter:drop-shadow(0 0 6px #7a17fc);stroke-width:6}}
 .empty{justify-content:center!important}.key0{color:#d8baff}.key1{color:#ffd177}.key2{color:#ffa7a5}.key3{color:#b1bcc5}.results[hidden]{display:none}
+.choice h1,.focus h1{white-space:nowrap}.choice h1{font-size:4.45cqw}.focus h1{font-size:7.3cqw}
