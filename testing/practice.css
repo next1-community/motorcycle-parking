@@ -7,7 +7,12 @@
 #practice .prevSpot{background:#efeaff;color:#473277;border-radius:12px;padding:10px;margin:10px 0}
 #practice .quick{background:#623998;color:white;margin:5px 3px 0 0}
 #practice .oldBay{outline:3px solid #873cf0;z-index:4}
-#practiceOpen{background:#944600;color:white}
+#app .home-module .home-actions:has(#practiceOpen){gap:12px}
+#app .home-actions:has(#practiceOpen) > :is(a,#practiceOpen){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:46px;padding:9px 16px;line-height:1.5;border-radius:8px;font-size:15px}
+#app .home-actions #practiceOpen{background:#944600;color:white;border:0}
+@media(max-width:760px){
+ #app .home-actions:has(#practiceOpen) > :is(a,#practiceOpen){width:100%;min-width:0;white-space:normal}
+}
 #practice .map-shell{max-height:75vh}
 #practice .admin-stage .rank-number{font-size:44px}
 #practice .admin-stage .house{font-size:32px}
@@ -28,7 +33,7 @@
  .view-parking #app #annualLookup .muted{margin:0;font-size:14px;line-height:1.6}
  .view-parking #app .home-section-heading{font-size:18px;margin:24px 0 10px}
  .view-parking #app .home-actions a,.view-parking #app #practiceOpen{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:16px;border-radius:10px}
- .view-parking #app #practiceOpen{background:#fff6e6;color:#874000;border:1px solid #ce9b58;margin:12px 0 0;padding:12px}
+ .view-parking #app #practiceOpen{background:#fff6e6;color:#874000;border:1px solid #ce9b58;margin:0;padding:12px}
  .view-parking #app .home-grid{grid-template-columns:minmax(0,1fr);gap:12px}
  .view-parking #app .module-entry{font-size:17px}
  #practice{padding:0 12px 28px}

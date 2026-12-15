@@ -109,6 +109,15 @@ export function openPractice(getRole,getPlan,annualStage,getSample){
  }
  check().then(async()=>{
    const rows=await getSample()
+   if(Array.isArray(rows)&&rows.length&&rows.every(r=>Array.isArray(r)&&r.length===2&&Array.isArray(r[1]))){
+    shut()
+    if(confirm('此分頁仍在使用舊版代號名單。重新載入新版後，請再點「抽籤演練管理」。原進度會保留。')){
+     const url=new URL(location.href)
+     url.searchParams.set('v','20261215-card5')
+     location.replace(url.href)
+    }
+    return
+   }
    source=fromSnapshot(rows)
    try{plan=await getPlan()}catch{alert('無法載入授權平面圖，暫用編號清單。請重新登入後再開啟演練。')}
    if(root.open)render()
