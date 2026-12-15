@@ -1,5 +1,5 @@
 import {demoSeed,demoAction,available} from '../engine.mjs'
-import {frame,animateDraw,selection,previous} from './rehearsal-stage.mjs'
+import {previous} from './rehearsal-stage.mjs'
 const key='next1.practice.2027.v1'
 export function seed(a,b){
  if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||b>8||a+b<1||a+b>93)throw Error('請確認戶數，雙名額最多 8 戶，合計 1 至 93 戶。')
@@ -17,23 +17,26 @@ const names={sample:'建立虛擬名單',lock:'鎖定名單',draw:'抽出順位'
 export function openPractice(getRole,getPlan){
  const root=document.createElement('dialog')
  root.id='practice';document.body.append(root)
- let area=0,plan,delay,win,page=0,s,admin,busy=false,raw
- const shut=()=>{win?.close();root.close();root.remove()}
+ let area=0,plan,delay,page=0,s,admin,busy=false,raw
+ const shut=()=>{disconnect();root.close();root.remove()}
  function sync(ev){if(ev.key===key&&root.open){page=0;render();show()}}
  addEventListener('storage',sync)
- root.onclose=()=>{clearTimeout(delay);removeEventListener('storage',sync);win?.close();root.remove();removeEventListener('hashchange',shut);removeEventListener('pagehide',shut)}
+ root.onclose=()=>{clearTimeout(delay);removeEventListener('storage',sync);disconnect();root.remove();removeEventListener('hashchange',shut);removeEventListener('pagehide',shut)}
  addEventListener('hashchange',shut);addEventListener('pagehide',shut)
  root.showModal()
  const btn=(cmd,name=names[cmd])=>`<button data-do="${cmd}">${name}</button>`
- function show(reveal=false){
-  if(!win||win.closed)return
-  if(!s){win.close();return}
-  win.document.body.innerHTML=frame(s,page,reveal)
-  if(s.event.phase==='selecting'&&plan){
-   const main=win.document.querySelector('main')
-   main.className='choice';main.innerHTML=selection(s,plan,area)
-  }
-  if(reveal)animateDraw(win.document.body,s)
+ let bus,waiting=false,drawing=false,timeout
+ function disconnect(){
+  clearTimeout(timeout)
+  bus?.postMessage('stop');bus?.close();bus=null
+  waiting=drawing=false
+ }
+ function show(reveal=false,transition=false){
+  if(!bus)return
+  if(!s)return disconnect()
+  const event=transition?{...s.event,phase:'locked'}:s.event
+  drawing=reveal
+  bus.postMessage({s:{event,lots:s.lots,registrations:s.registrations},plan:event.phase==='selecting'?plan:null,page,area,reveal,transition})
  }
  function render(){
   raw=localStorage.getItem(key);s=JSON.parse(raw,(k,v)=>{
@@ -65,26 +68,24 @@ export function openPractice(getRole,getPlan){
  root.onclick=async ev=>{
   const b=ev.target.closest('[data-do]');if(!b||busy)return
   const cmd=b.dataset.do
-  if(['prev','more','start','screen'].includes(cmd)&&win&&!win.closed&&win.document.querySelector('.draw'))return alert('請等投影揭曉完成。')
+  if(['prev','more','start','draw'].includes(cmd)&&(drawing||waiting))return alert('請等投影揭曉完成。')
   if(cmd==='exit')return shut()
   if(delay)return
   if(cmd.startsWith('view')){area=Number(cmd.slice(4));show();return}
   if(cmd==='screen'){
-   win?.close();win=window.open('','_blank')
-   if(!win)return alert('請允許開啟投影視窗')
-   win.opener=null;win.document.title='NEXT1｜演練結果，不得公告'
-   const target=win
-   try{
-    const response=await fetch(new URL('rehearsal-stage.css',import.meta.url))
-    if(!response.ok)throw Error()
-    const css=await response.text()
-    if(target.closed||target!==win)return
-    const sheet=new target.CSSStyleSheet()
-    sheet.replaceSync(css)
-    target.document.adoptedStyleSheets=[sheet]
-   }catch{target.close();return alert('投影樣式載入失敗，請重新開啟。')}
-   win.document.ondblclick=()=>win.document.documentElement.requestFullscreen()
-   show();return
+   disconnect()
+   const id=crypto.randomUUID()
+   bus=new BroadcastChannel('practice-'+id)
+   waiting=true
+   timeout=setTimeout(()=>{if(waiting){disconnect();alert('投影尚未連線。請允許彈出視窗，或使用 Chrome 開啟測試站。')}},12000)
+   bus.onmessage=({data})=>{
+    if(data==='ready'){waiting=false;clearTimeout(timeout);show(drawing,!!delay)}
+    if(data==='finished')drawing=false
+    if(data==='left')drawing=false
+    if(data==='live')bus.postMessage('ok')
+   }
+   window.open(new URL('projection.html#'+id,import.meta.url),'_blank','noopener,noreferrer')
+   return
   }
   busy=true
   try{
@@ -114,10 +115,8 @@ export function openPractice(getRole,getPlan){
     localStorage.setItem(key,JSON.stringify(next));page=0
    }
    area=0;render()
-   if(cmd==='start'&&win&&!win.closed){
-    win.document.body.innerHTML=frame({...s,event:{...s.event,phase:'locked'}})
-    win.document.querySelector('h1').textContent='即將開始現場選位'
-    win.document.querySelector('main p').textContent='請第 01 順位　'+s.lots[0].household+'　上前選位'
+   if(cmd==='start'&&bus){
+    show(false,true)
     delay=setTimeout(()=>{delay=null;show()},2400)
    }else show(cmd==='draw')
   }catch(e){alert(e instanceof SyntaxError?'請核對 JSON 格式':e.message)}finally{busy=false}

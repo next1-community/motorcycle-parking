@@ -10,7 +10,7 @@ if OUT.exists():
 for p in (ROOT / 'testing').iterdir():
     if p.suffix in {'.js', '.mjs', '.css', '.jpg', '.png'} and '.test.' not in p.name:
         shutil.copy2(p, OUT / 'testing' / p.name)
-for name in ['index.html', 'register.html', 'activate.html']:
+for name in ['index.html', 'register.html', 'activate.html', 'projection.html']:
     shutil.copy2(ROOT / 'testing' / name, OUT / 'testing' / name)
 for name in ['engine.mjs', 'history.mjs', 'public-flow.mjs', 'private-map.mjs', 'logo.jpg', 'community-exterior.jpg', 'community-lobby.jpg', 'next1-community-share-v2.png']:
     shutil.copy2(ROOT / name, OUT / name)
