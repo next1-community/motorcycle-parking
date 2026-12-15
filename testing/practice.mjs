@@ -1,7 +1,7 @@
 import {renderMap} from '../private-map.mjs'
 import {applyLayout} from './layout.mjs'
 import {demoSeed,demoAction,available} from '../engine.mjs'
-import {previous} from './rehearsal-stage.mjs'
+import {previous} from './rehearsal-stage.mjs?v=20261215-ops3'
 const key='next1.practice.2027.1215.v2'
 export function seed(a,b){
  if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||b>8||a+b<1||a+b>93)throw Error('請確認戶數，雙名額最多 8 戶，合計 1 至 93 戶。')
