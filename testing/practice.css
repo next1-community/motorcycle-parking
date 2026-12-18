@@ -69,3 +69,9 @@
 #practice .mobilePanel{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#fff5e6;border:1px solid #efd8ac;border-radius:12px;margin:12px auto;color:#703309}
 #practice .mobilePanel b{letter-spacing:.18em;font-size:22px}
 #practice .mobilePanel a{color:#145e56}
+#practice .mobileState{padding:5px 10px;border-radius:20px;background:#eee;color:#425353;font-weight:600}
+#practice .mobileState[data-tone=live]{background:#dcf5e9;color:#075940}
+#practice .mobileState[data-tone=warn]{background:#ffe1b5;color:#853600}
+#practice .mobilePanel small{flex-basis:100%;line-height:1.5}
+#practice .mobilePanel a{font-weight:600;text-underline-offset:4px}
+#practice .mobilePanel [data-mobile=close]{color:#fff;background:#973828}

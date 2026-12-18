@@ -22,7 +22,7 @@ const {config} = await import('./config.js');
 const practiceEnabled=testing && config.url==='https://hhuzbripafzspeswplvx.supabase.co' && ['next1-community-testing.pages.dev','localhost','127.0.0.1'].includes(location.hostname);
 document.addEventListener('click',async ev=>{
  if(!practiceEnabled||ev.target.id!=='practiceOpen'||!session||document.querySelector('#practice'))return;
- const {openPractice}=await import('./practice.mjs?v=20261218-mobile2');
+ const {openPractice}=await import('./practice.mjs?v=20261218-mobile3');
  openPractice(async()=>session&&!logoutPromise?rpc('my_role',{},true):null,loadPrivatePlan,annualStage,async()=>{
   await ensureSession()
   const response=await fetch(config.url+'/rest/v1/next1_practice_snapshot_20261215?select=sample&id=eq.1',{cache:'no-store',headers:{apikey:config.key,Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(12000)})

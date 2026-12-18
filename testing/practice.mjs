@@ -1,9 +1,9 @@
 import {thirdFree,thirdTurn} from './practice-rule.mjs'
-import {mobileControl} from './mobile-control.mjs'
+import {mobileControl} from './mobile-control.mjs?v=1218-3'
 import {renderMap} from '../private-map.mjs?v=1218-03'
 import {applyLayout} from './layout.mjs'
 import {demoSeed,demoAction,available} from '../engine.mjs?v=1218-03'
-import {previous} from './rehearsal-stage.mjs?v=20261218-mobile2'
+import {previous} from './rehearsal-stage.mjs?v=20261218-mobile3'
 const key='next1.practice.2027.1215.home4'
 export function fromSnapshot(rows){
  const state=demoSeed(),seen=new Set(),spots=new Set()
@@ -162,7 +162,7 @@ export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
     if(data==='left')drawing=false
     if(data==='live')bus.postMessage('ok')
    }
-   window.open(new URL('projection.html?v=20261218-mobile2#'+id,import.meta.url),'_blank','noopener,noreferrer')
+   window.open(new URL('projection.html?v=20261218-mobile3#'+id,import.meta.url),'_blank','noopener,noreferrer')
    return
   }
   busy=true

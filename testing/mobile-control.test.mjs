@@ -42,3 +42,26 @@ test('03 只供 221-14F 手動選位，其他戶與代排不得選，不扣一�
  assert.equal(a.lots.filter(l=>l.spot).length,60)
  assert.equal(a.lots.filter(l=>l.waitlist_rank).length,13)
 })
+import {mobileControl} from './mobile-control.mjs'
+test('接手須確認，舊操作台過期後清除驗證碼',async t=>{
+ const handlers={},panel={querySelector:()=>({})}
+ const root={open:true,querySelector:()=>panel,addEventListener:(k,f)=>handlers[k]=f}
+ let current='busy',calls=[]
+ const ctl=mobileControl(root,async({cmd})=>{
+  calls.push(cmd)
+  if(cmd==='status')return {state:current,seconds:31,generation:'g',matches:true}
+  if(cmd==='take:g')return {pin:'0042'}
+  return {expired:true}
+ },()=>{})
+ t.after(()=>{root.open=false;handlers.close();delete globalThis.confirm})
+ const tick=()=>new Promise(r=>setImmediate(r))
+ ctl.update(seed(61,6),false);await tick()
+ assert.match(panel.innerHTML,/等待原操作台重新連線/)
+ const take=()=>handlers.click({target:{dataset:{mobile:'take'}}})
+ globalThis.confirm=()=>false;take();await tick()
+ assert.deepEqual(calls,['status'])
+ globalThis.confirm=()=>true;take();await tick()
+ assert.match(panel.innerHTML,/0042/)
+ await ctl.close()
+ assert.doesNotMatch(panel.innerHTML,/0042/)
+})
