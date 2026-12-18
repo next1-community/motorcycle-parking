@@ -1,5 +1,5 @@
 import {thirdFree,thirdTurn} from './practice-rule.mjs'
-import {mobileControl} from './mobile-control.mjs?v=1218-3'
+import {mobileControl} from './mobile-control.mjs?v=1218-4'
 import {renderMap} from '../private-map.mjs?v=1218-03'
 import {applyLayout} from './layout.mjs'
 import {demoSeed,demoAction,available} from '../engine.mjs?v=1218-03'

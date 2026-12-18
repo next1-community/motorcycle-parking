@@ -65,3 +65,15 @@ test('接手須確認，舊操作台過期後清除驗證碼',async t=>{
  await ctl.close()
  assert.doesNotMatch(panel.innerHTML,/0042/)
 })
+test('三人放棄，第62順位確認最後一格後，63至73依序備取',()=>{
+ let s=step(step(step(seed(61,6),'lock'),'draw'),'start')
+ for(let i=1;i<=62;i++){
+  s=i<=3?step(s,'waive'):step(step(s,'pending',i),'confirm')
+  if(i<62)s=step(s,'next')
+ }
+ assert.equal(snapshot(s,true).free_count,0)
+ assert.equal(snapshot(s,true).position_no,62)
+ s=step(s,'next')
+ assert.equal(snapshot(s,true).position_no,62)
+ assert.deepEqual(s.lots.slice(62).map(x=>x.waitlist_rank),Array.from({length:11},(_,i)=>i+1))
+})

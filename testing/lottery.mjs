@@ -21,19 +21,21 @@ const icon=path=>'<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke=
 const clock=icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>')
 const lock=icon('<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>')
 const card=x=>'<div class="card center">'+x+'</div>'
+function full(){return (stage===5||done)&&free===0&&rank>0&&rank<=data.length}
+function reserve(n){return full()&&n>rank?'<span class="reserve">備取 '+(n-rank)+'</span>':''}
 function content(){
  if(!stage||stage===6)return card(clock+'<h2>'+(stage?'本次活動已結束':'服務暫未開放')+'</h2><p>'+(stage?'本次順位與選位結果已停止公開查詢。<br>如需核對，請洽社區管理中心。':'年度機車位抽籤期間才開放查詢。<br>開放時間請留意社區公告。')+'</p>')+'<div class="note">祝您新春愉快・闔家平安</div>'
  if(stage===1)return card(lock+'<h2>輸入查詢驗證碼</h2><p>請查看現場投影上的 4 碼數字</p><form id="verify"><div class="pin"><b></b><b></b><b></b><b></b><input aria-label="查詢驗證碼" maxlength="4" inputmode="numeric" autocomplete="one-time-code"></div><div class="error" role="alert"></div><button class="primary">驗證並進入　→</button></form>')+'<div class="note">找不到查詢驗證碼？請洽現場工作人員</div>'
  if(stage<4)return card((stage===2?clock:'<div class="balls"><i></i><i></i><i></i></div>')+'<h2>'+(stage===2?'驗證成功，等待抽籤':'籤球混合中')+'</h2><p>請留意現場大螢幕<br>順位揭曉後，這裡會顯示查詢結果。</p><hr><div class="row"><span>登記名額　<b>73</b></span><span>一般車位　<b>59</b></span></div>')
- const live=stage===5
- return '<div class="card live">'+(live?'<div class="row"><span class="pill">●　現場選位中</span><small>演練中</small></div><div class="row"><div>目前第 <b class="big">'+rank+'</b> 順位</div><div class="stat">一般車位剩餘<br><strong>'+free+'</strong> / 59</div></div><progress max="59" value="'+(59-free)+'"></progress>':'<div class="row"><h2>'+(done?'本輪選位已完成':'抽籤順位已揭曉')+'</h2><span class="pill">共 73 名額</span></div><p>'+(done?'僅供演練，請以主任紀錄為準。':'現場選位即將開始，請先確認順位。')+'</p>')+'</div><div class="card"><h2>查詢我的順位</h2><form class="search"><input aria-label="戶別" placeholder="例如 225-8F" maxlength="14" value="'+home+'"><button class="primary">查詢</button></form><div id="results"></div></div><button class="outline" id="list">查看完整順位　›</button><div class="note">請以現場叫號為準</div>'
+ const live=stage===5&&!full()
+ return '<div class="card live">'+(live?'<div class="row"><span class="pill">●　現場選位中</span><small>演練中</small></div><div class="row"><div>目前第 <b class="big">'+rank+'</b> 順位</div><div class="stat">一般車位剩餘<br><strong>'+free+'</strong> / 59</div></div><progress max="59" value="'+(59-free)+'"></progress>':'<div class="row"><h2>'+(full()?'一般車位已選完':done?'本輪選位已完成':'抽籤順位已揭曉')+'</h2><span class="pill">共 73 名額</span></div><p>'+(full()?(rank<data.length?'第 '+(rank+1)+' 順位起依序備取，共 '+(data.length-rank)+' 個名額。':'本輪無備取名額。'):done?'僅供演練，請以主任紀錄為準。':'現場選位即將開始，請先確認順位。')+'</p>')+'</div><div class="card"><h2>查詢我的順位</h2><form class="search"><input aria-label="戶別" placeholder="例如 225-8F" maxlength="14" value="'+home+'"><button class="primary">查詢</button></form><div id="results"></div></div><button class="outline" id="list">查看完整順位　›</button><div class="note">請以現場叫號為準</div>'
 }
 function results(){
  const a=data.flatMap((x,i)=>x===home?[i+1]:[])
- $('#results').innerHTML=a.length?a.map((n,i)=>{const d=n-rank;return '<div class="result"><div class="row"><small>第 '+(i+1)+' 名額</small><strong>第 '+n+' 順位</strong></div>'+(stage===4?'':d<0?'<small>已叫號，請洽工作人員核對結果</small>':d<=5?'<div class="warm">'+(d?'前方還有 '+d+' 位，請準備上前':'輪到您了，請至服務台選位')+'</div>':'<div class="row"><small>等候中</small><span>前方還有 '+d+' 位</span></div>')+'</div>'}).join(''):'<div class="result">查無此戶別，請確認後再試。</div>'
+ $('#results').innerHTML=a.length?a.map((n,i)=>{const d=n-rank;return '<div class="result"><div class="row"><small>第 '+(i+1)+' 名額</small><strong>第 '+n+' 順位</strong></div>'+(reserve(n)||((stage===4||full())?'':d<0?'<small>已叫號，請洽工作人員核對結果</small>':d<=5?'<div class="warm">'+(d?'前方還有 '+d+' 位，請準備上前':'輪到您了，請至服務台選位')+'</div>':'<div class="row"><small>等候中</small><span>前方還有 '+d+' 位</span></div>'))+'</div>'}).join(''):'<div class="result">查無此戶別，請確認後再試。</div>'
 }
 function list(){
- const d=$('dialog'),live=stage===5,previous=d.querySelector('.rankScroll')?.scrollTop
+ const d=$('dialog'),live=stage===5&&!full(),previous=d.querySelector('.rankScroll')?.scrollTop
  const mine=data.flatMap((x,i)=>x===home?[i+1]:[])
  const jumps=mine.map(n=>'<button data-jump="'+n+'">我的第 '+n+' 順位</button>').join('')
  d.setAttribute('aria-label','抽籤順位')
@@ -42,14 +44,14 @@ function list(){
  '<div class="rankLine rankLabels"><span>順位</span><span>戶別</span><span>狀態</span></div>'+
  '<div class="rankScroll" tabindex="0">'+data.map((x,i)=>{
   const current=live&&i+1===rank,own=x===home
-  return '<div class="rankLine '+(current?'called':own?'mine':'')+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+x+(own?' <em>我</em>':'')+'</span><span>'+(current?'<strong>叫號中</strong>':done?'已結束':!live?'待開始':i+1<rank?'已叫號':'等待中')+'</span></div>'
+  return '<div class="rankLine '+(current?'called':own?'mine':'')+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+x+(own?' <em>我</em>':'')+'</span><span>'+(reserve(i+1)||(current?'<strong>叫號中</strong>':full()?'已叫號':done?'已結束':!live?'待開始':i+1<rank?'已叫號':'等待中'))+'</span></div>'
  }).join('')+'</div><div class="rankFoot">請以現場叫號為準</div>'
  if(!d.open)d.showModal()
  const box=d.querySelector('.rankScroll')
  const jump=n=>{box.scrollTop=box.children[0].offsetHeight*Math.max(0,n-3)}
  for(const b of d.querySelectorAll('[data-jump]'))b.onclick=()=>jump(+b.dataset.jump)
  if(previous!=null)box.scrollTop=previous
- else jump(live?rank:mine[0]||1)
+ else jump(live?rank:mine[0]||(full()?rank+1:1))
  $('#close').onclick=()=>d.close()
 }
 function render(){
@@ -80,7 +82,7 @@ async function refresh(code=null){
   const stamp=JSON.stringify([next,v.rank,v.free,v.state==='completed',v.homes])
   if(stamp!==last){
    const input=$('.search input'),keep=input&&document.activeElement===input
-   stage=next;rank=v.rank;free=v.free;data=v.homes||[];done=v.state==='completed'
+   stage=next;rank=v.state==='completed'&&!v.rank&&full()?rank:v.rank;free=v.free;data=v.homes||[];done=v.state==='completed'
    if(!data.every(x=>/^[a-z0-9-]+$/i.test(x)))throw Error()
    render()
    if($('#list')){

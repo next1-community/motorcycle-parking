@@ -31,3 +31,4 @@ dialog[open]{display:flex;flex-direction:column;width:min(94vw,440px);max-height
 .rankLine.mine{background:#fff4cb;box-shadow:inset 4px 0 #d29938}
 .rankLine em{font:600 12px sans-serif;padding:3px 5px;background:#ffe199;color:#6a4009;border-radius:5px}
 .rankFoot{text-align:center;color:#775f4f;padding:10px;font-size:13px;background:#fcf6ec}
+.rankLine span.reserve,.result .reserve{display:inline-block;padding:3px 8px;border-radius:8px;font-size:13px;font-weight:700;background:#fce6ce;color:#85390c;white-space:nowrap}

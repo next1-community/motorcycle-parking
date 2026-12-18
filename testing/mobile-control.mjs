@@ -3,7 +3,7 @@ export function snapshot(s,revealed){
  const phase=s.event.phase
  const mode=phase==='drawn'&&!revealed?'drawing':['drawn','selecting','completed'].includes(phase)?phase:'waiting'
  const ordering=['waiting','drawing'].includes(mode)?null:s.lots.map(x=>s.registrations.findIndex(r=>r.household===x.household)+1)
- return {mode,ordering,position_no:mode==='selecting'?s.event.current_rank:0,free_count:available(s).length}
+ return {mode,ordering,position_no:['selecting','completed'].includes(mode)?s.event.current_rank:0,free_count:available(s).length}
 }
 export function mobileControl(root,rpc,send){
  const owner_key=crypto.randomUUID()
