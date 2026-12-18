@@ -19,6 +19,7 @@ for name in ['engine.mjs', 'history.mjs', 'public-flow.mjs', 'private-map.mjs', 
 (OUT / 'robots.txt').write_text('User-agent: *\nDisallow: /\n')
 config = (OUT / 'testing/config.js').read_text()
 assert TEST in config and 'jfxdyoeilzkqnjtttyny' not in config
+shutil.copy2(ROOT/'testing/favicon.ico', OUT/'favicon.ico')
 shutil.copy2(ROOT/'testing/lottery.html', OUT/'lottery.html')
 shutil.copy2(ROOT/'testing/lottery.svg', OUT/'testing/lottery.svg')
 hashes = set()
