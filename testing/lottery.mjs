@@ -32,7 +32,26 @@ function results(){
  const a=data.flatMap((x,i)=>x===home?[i+1]:[])
  $('#results').innerHTML=a.length?a.map((n,i)=>{const d=n-rank;return '<div class="result"><div class="row"><small>第 '+(i+1)+' 名額</small><strong>第 '+n+' 順位</strong></div>'+(stage===4?'':d<0?'<small>已叫號，請洽工作人員核對結果</small>':d<=5?'<div class="warm">'+(d?'前方還有 '+d+' 位，請準備上前':'輪到您了，請至服務台選位')+'</div>':'<div class="row"><small>等候中</small><span>前方還有 '+d+' 位</span></div>')+'</div>'}).join(''):'<div class="result">查無此戶別，請確認後再試。</div>'
 }
-function list(){let d=$('dialog');d.innerHTML='<div class="row top"><b>抽籤順位・共 73 名額</b><button class="link" id="close">關閉 ×</button></div>'+data.map((x,i)=>'<div class="row '+(x===home?'on':'')+'"><span>第 '+(i+1)+' 順位</span><span>'+x+'</span><small>'+(stage===5&&i+1===rank?'叫號中':x===home?'查詢戶別':'')+'</small></div>').join('');if(!d.open)d.showModal();$("#close").onclick=()=>d.close()}
+function list(){
+ const d=$('dialog'),live=stage===5,previous=d.querySelector('.rankScroll')?.scrollTop
+ const mine=data.flatMap((x,i)=>x===home?[i+1]:[])
+ const jumps=mine.map(n=>'<button data-jump="'+n+'">我的第 '+n+' 順位</button>').join('')
+ d.setAttribute('aria-label','抽籤順位')
+ d.innerHTML='<div class="rankHead"><div><strong>抽籤順位</strong><span>共 '+data.length+' 個名額</span></div><button id="close" aria-label="關閉順位清單">×</button></div>'+
+ (live||jumps?'<div class="rankNav">'+(live?'<button class="now" data-jump="'+rank+'">● 叫號中　'+rank+'</button>':'')+jumps+'</div>':'')+
+ '<div class="rankLine rankLabels"><span>順位</span><span>戶別</span><span>狀態</span></div>'+
+ '<div class="rankScroll" tabindex="0">'+data.map((x,i)=>{
+  const current=live&&i+1===rank,own=x===home
+  return '<div class="rankLine '+(current?'called':own?'mine':'')+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+x+(own?' <em>我</em>':'')+'</span><span>'+(current?'<strong>叫號中</strong>':done?'已結束':!live?'待開始':i+1<rank?'已叫號':'等待中')+'</span></div>'
+ }).join('')+'</div><div class="rankFoot">請以現場叫號為準</div>'
+ if(!d.open)d.showModal()
+ const box=d.querySelector('.rankScroll')
+ const jump=n=>{box.scrollTop=box.children[0].offsetHeight*Math.max(0,n-3)}
+ for(const b of d.querySelectorAll('[data-jump]'))b.onclick=()=>jump(+b.dataset.jump)
+ if(previous!=null)box.scrollTop=previous
+ else jump(live?rank:mine[0]||1)
+ $('#close').onclick=()=>d.close()
+}
 function render(){
  $('article').innerHTML='<header class="'+([4,5].includes(stage)?'short':'')+'"><div class="brand"><div><strong>NEXT1</strong>　社區</div><em>迎 春 納 福</em></div><div class="hero"><div class="label">'+(stage?'2027 年度':'年度服務')+'</div><h1>機車位抽籤'+([4,5].includes(stage)?'':'<br>')+'順位查詢</h1>'+(stage?'<time>01 月 09 日　星期六</time>':'')+ram+'</div></header><main>'+content()+'</main><footer>NEXT1 社區管理中心　｜　測試站演練</footer>'
  if(stage===1){let el=$('.pin input');el.oninput=()=>{el.value=el.value.replace(/\D/g,'');$('.error').textContent='';document.querySelectorAll('.pin b').forEach((b,i)=>{b.textContent=el.value[i]||'';b.classList.toggle('active',i===el.value.length)})};el.onfocus=el.oninput;$('#verify').onsubmit=e=>{e.preventDefault();refresh(el.value)}}

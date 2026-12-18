@@ -10,3 +10,24 @@ main{margin:-29px 16px 0;position:relative}.card{background:#fffefa;border:1px s
 .wrap{justify-content:center}article{max-width:100%}hr{border:none;border-top:1px solid #ecddca;margin:24px 0}
 progress{width:100%;accent-color:var(--red);height:9px}main h2{font-size:19px}
 @media(max-width:460px){article{min-height:100dvh}.wrap{margin:0}}
+dialog[open]{display:flex;flex-direction:column;width:min(94vw,440px);max-height:88dvh;padding:0;overflow:hidden;box-shadow:0 16px 54px #31050752;border-radius:21px;background:#fffdf9}
+.rankHead,.rankNav,.rankLabels,.rankFoot{flex:none}
+.rankHead{display:flex;align-items:center;justify-content:space-between;padding:15px 14px 15px 21px;background:linear-gradient(115deg,#89191e,#bd3028);color:white}
+.rankHead strong{font-size:21px;letter-spacing:.05em}
+.rankHead span{font-size:13px;margin-left:12px;color:#ffe1ac}
+#close{background:#ffffff21;border-radius:50%;width:40px;height:40px;color:white;font:26px/1 sans-serif}
+.rankNav{display:flex;flex-wrap:wrap;gap:6px;padding:12px;background:#fff5e3}
+.rankNav button{padding:9px 8px;border-radius:10px;font-size:13px;color:#88341c;background:white;box-shadow:inset 0 0 0 1px #ecd0a3;flex:auto}
+.rankNav .now{color:white;background:#a82024;box-shadow:none}
+.rankScroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.rankLine{display:grid;grid-template-columns:23% 49% 28%;align-items:center;text-align:center;height:50px;border-bottom:1px solid #f2e9df;font-variant-numeric:tabular-nums}
+.rankLine b{color:#815d4c;font-size:16px}
+.rankLine span:nth-child(2){font-size:17px;font-weight:600}
+.rankLine span:last-child,.rankLabels span,.rankLabels span:nth-child(2){font-size:13px;color:#786456;font-weight:500}
+.rankLabels{background:#f8f3ea;height:36px}
+.rankLine.called{background:#ffede6;box-shadow:inset 4px 0 #b52426}
+.called b,.called span:nth-child(2){color:#a61720}
+.rankLine strong{color:white;background:#ae2227;border-radius:20px;padding:5px 10px}
+.rankLine.mine{background:#fff4cb;box-shadow:inset 4px 0 #d29938}
+.rankLine em{font:600 12px sans-serif;padding:3px 5px;background:#ffe199;color:#6a4009;border-radius:5px}
+.rankFoot{text-align:center;color:#775f4f;padding:10px;font-size:13px;background:#fcf6ec}
