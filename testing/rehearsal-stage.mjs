@@ -1,3 +1,4 @@
+import {thirdTurn} from './practice-rule.mjs'
 const pad=n=>String(n).padStart(2,'0')
 const city=Array.from({length:42},(_,i)=>{
  const h=40+(i*83%119),x=i*40
@@ -13,6 +14,7 @@ export function frame(s,page=0,reveal=false){
  const pages=Math.ceil(items.length/12),idx=page%pages||0
  const who=x=>x.household+' · '+x.slot
  const badge=x=>x.waitlist_rank?'備 '+pad(x.waitlist_rank):x.spot?pad(x.spot)+' 號':x.status==='waived'?'放棄':''
+ const remaining=59-s.lots.filter(x=>x.spot>=4).length
  const focus=phase==='selecting'
  const confirmed=l?.spot, skip=l?.status==='waived'
  const title=list?(done?'選位結果與備取':'抽籤順位揭曉'):focus?(skip?'本次放棄':confirmed?(l.status==='delegated'?'代排已確認':'選位已確認'):p?(method==='delegated'?'代排待確認':'選位待確認'):'請上前選位'):phase==='locked'?'名單鎖定':'機車位公開抽籤'
@@ -21,7 +23,7 @@ export function frame(s,page=0,reveal=false){
  ${list?`${reveal?ceremony:""}<main ${reveal?"hidden":""} class="results${reveal?" revealing":""}"><h1>${title}<small>${done?'已選 '+used+' 格　備取 '+s.lots.filter(x=>x.waitlist_rank).length+' 名':'共 '+count+' 個名額'}　 /　${idx+1} 頁，共 ${pages} 頁</small></h1><div class="cards">${items.slice(idx*12,idx*12+12).map(x=>`<div><i>${pad(x.rank)}</i><strong>${who(x)}</strong><em>${badge(x)}</em></div>`).join('')}</div></main>`:
  focus?`<main class="focus"><div><small>第 ${pad(n)} 順位　 /　共 ${count} 位</small><h1>${l.household}</h1><p>第 ${l.slot} 名額</p></div><section class="${confirmed?'ok':''}"><small>${title}</small><strong>${skip?'—':confirmed||p?pad(confirmed||p):'···'}</strong><p>${skip?'不列入備取':confirmed||p?'號車位':'等待選號'}</p></section></main>`:
  `<main class="intro"><small>2027　 /　NEXT1 社區 區分所有權人會議</small><h1>${title}</h1><p>${s.registrations.length} 戶登記　　 ${count} 個名額　　 59 格開放選位</p></main>`}
- <footer><span>${focus?'下一順位　'+(s.lots[n]&&used<59?who(s.lots[n]):'—'):list?'順位　 /　戶別 · 名額'+(done?'　 /　結果（備取優先顯示）':''):'依抽籤順位選位　 ·　 請留意叫號'}</span><span>${done?'選位結束':'剩餘車位　'+(59-used)+' 格'}</span></footer></section>`
+ <footer><span>${focus?'下一順位　'+(s.lots[n]&&remaining>0?who(s.lots[n]):'—'):list?'順位　 /　戶別 · 名額'+(done?'　 /　結果（備取優先顯示）':''):'依抽籤順位選位　 ·　 請留意叫號'}</span><span>${done?'選位結束':'一般車位剩餘　'+remaining+' 格'}</span></footer></section>`
 }
 
 export function animateDraw(host,s){
@@ -165,7 +167,7 @@ function historyBox(){
  const list=prior()
  return '<section class="prior">◇　2026 原車位'+(list?.length?list.map(n=>{
  const owner=order.find(l=>l.spot===n)
- const [kind,msg]=n<4?['no','不開放']:owner?owner.household===order[i].household?['yes','本戶已選']:['no','其他順位已選']:pending===n?['hold','暫選中']:['yes','目前可選']
+ const [kind,msg]=n<4&&!thirdTurn(s)?['no','不開放']:owner?owner.household===order[i].household?['yes','本戶已選']:['no','其他順位已選']:pending===n?['hold','暫選中']:['yes','目前可選']
  return `<div><b>${pad(n)} 號</b><span class="${kind}">${msg}</span></div>`
  }).join(''):'<div class="empty">'+(list?'前一年度無使用車位':'原車位資料待確認')+'</div>')+'</section>'
 }
@@ -178,7 +180,7 @@ function pins(){
 function laneContext(state){
  const used=new Set(state.lots.filter(l=>l.spot).map(l=>l.spot));
  const stallLines=Object.entries(bays).map(([id,b])=>{
- const n=+id,[x,y]=points[n],kind=n<4?'closed':used.has(n)?'taken':pending===n?'pending':'free'
+ const n=+id,[x,y]=points[n],kind=n<4&&!(n===3&&(thirdTurn(s)||used.has(3)))?'closed':used.has(n)?'taken':pending===n?'pending':'free'
  return `<g class="bay ${kind}" data-n="${n}" transform="translate(${x} ${y})"><rect transform="rotate(${b.angle})" x="${-b.w/2}" y="${-b.h/2}" width="${b.w}" height="${b.h}"/><text y="5.6" transform="scale(.85 1)">${pad(n)}</text></g>`
  }).join('')
  const view=zoom&&pending?[Math.max(105,Math.min(405,points[pending][0]-310)),Math.max(0,Math.min(539,points[pending][1]-200)),630,410].join(' '):['105 0 935 945','110 0 800 435','245 305 725 445','420 565 620 376'][area]

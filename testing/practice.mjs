@@ -1,8 +1,9 @@
+import {thirdFree,thirdTurn} from './practice-rule.mjs'
 import {mobileControl} from './mobile-control.mjs'
-import {renderMap} from '../private-map.mjs'
+import {renderMap} from '../private-map.mjs?v=1218-03'
 import {applyLayout} from './layout.mjs'
-import {demoSeed,demoAction,available} from '../engine.mjs'
-import {previous} from './rehearsal-stage.mjs?v=20261215-home4'
+import {demoSeed,demoAction,available} from '../engine.mjs?v=1218-03'
+import {previous} from './rehearsal-stage.mjs?v=20261218-mobile2'
 const key='next1.practice.2027.1215.home4'
 export function fromSnapshot(rows){
  const state=demoSeed(),seen=new Set(),spots=new Set()
@@ -29,13 +30,14 @@ export function step(state,cmd,n){
  if(cmd.startsWith('change_')){
   const s=structuredClone(state),e=s.event,l=s.lots[e.current_rank-1]
   if(e.phase!=='selecting'||!l?.spot)throw Error('尚未選位')
-  if(cmd==='change_pending'&&available(s).includes(n))e.pending_spot=n
-  else if(cmd==='change_confirm'&&available(s).includes(e.pending_spot)){l.spot=e.pending_spot;e.pending_spot=null}
+  const choices=available(s);if(thirdFree(s))choices.push(3)
+  if(cmd==='change_pending'&&choices.includes(n))e.pending_spot=n
+  else if(cmd==='change_confirm'&&choices.includes(e.pending_spot)){l.spot=e.pending_spot;e.pending_spot=null}
   else if(cmd==='change_cancel')e.pending_spot=null
   else throw Error('車位無法選取')
   return s
  }
- const s=demoAction(state,cmd,n)
+ const s=demoAction(state,cmd,n,thirdFree(state)?3:null)
  if(s.event.phase==='completed'){
   let j=0
   for(const x of s.lots)if(x.status==='unallocated'){x.status='waitlisted';x.waitlist_rank=++j}
@@ -84,12 +86,14 @@ export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
   })
   if(!s)s=structuredClone(source)
   const e=s.event,ph=e.phase,free=available(s)
+  if(thirdFree(s))free.push(3)
   s.registrations=structuredClone(source.registrations)
   const lot=s.lots[s.event.current_rank-1],prior=lot?previous(s):null
-  const hint=lot?`<div class="prevSpot">2026 原車位<br>${prior?.length?prior.map(n=>free.includes(n)&&lot.status==='waiting'&&!e.pending_spot?`<button class="quick" data-do="pending" data-n="${n}">暫選原車位 ${n} 號</button>`:`<b>${n} 號 · ${n<4?'不開放':lot.spot===n?'已選定':e.pending_spot===n?'待確認':free.includes(n)?'可選':'已選'}</b>`).join('　'):prior?'無原車位':'資料待確認'}</div>`:''
-  const map=interactive=>renderMap(s,{interactive,mapStyle:style,zoom,plan})
+  const hint=lot?`<div class="prevSpot">2026 原車位<br>${prior?.length?prior.map(n=>free.includes(n)&&lot.status==='waiting'&&!e.pending_spot?`<button class="quick" data-do="pending" data-n="${n}">暫選原車位 ${n} 號</button>`:`<b>${n} 號 · ${n<4&&!thirdTurn(s)?'不開放':lot.spot===n?'已選定':e.pending_spot===n?'待確認':free.includes(n)?'可選':'已選'}</b>`).join('　'):prior?'無原車位':'資料待確認'}</div>`:''
+  const map=interactive=>renderMap(s,{interactive,mapStyle:style,zoom,plan,showThird:thirdTurn(s)||s.lots.some(x=>x.spot===3)})
   const upcoming=()=>'<ul class="nextlist">'+(s.lots.slice(e.current_rank,e.current_rank+3).map(x=>`<li><small>${x.rank} 順位</small><b>${x.household}</b><small>名額 ${x.slot}</small></li>`).join('')||'<li>已是最後一位</li>')+'</ul>'
-  const html=annualStage(s,editing,map,upcoming,hint)
+  const special=thirdFree(s)&&lot.status==='waiting'&&!e.pending_spot&&!prior?.includes(3)?'<button class="quick" data-do="pending" data-n="3">本戶可另選 03 號</button>':''
+  const html=annualStage(s,editing,map,upcoming,hint+special)
   root.innerHTML=`<div class="ops"><b>演練 · 實際戶別 · 不得公告</b><span class="health"></span>${btn('screen','開啟住戶投影 ↗')}${['drawn','completed'].includes(ph)?btn('prev','上一頁')+btn('more','下一頁')+' '+(page+1)+' / '+Math.ceil(s.lots.length/12):''}${btn('reset','重置演練')}${btn('exit','離開')}</div><div class="mobilePanel"></div>${html}
   <section class="card"><div class="toolbar">${btn('export','匯出目前清冊')}<input type="search" placeholder="查詢戶別" aria-label="查詢戶別"></div>
   <h2>${lot?'抽籤順位與選位結果':'住戶登記名單'}</h2><table><tbody>${(lot?s.lots:s.registrations).map(x=>'<tr><td>'+(lot?line(x):x.household+'　'+x.quantity+' 個名額　'+(x.old.length?'原車位 '+x.old.join('、')+' 號':'無原車位'))+'</td></tr>').join('')}</tbody></table></section>`
@@ -101,6 +105,7 @@ export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
    b.removeAttribute('data-action');b.removeAttribute('data-spot')
   })
   const input=root.querySelector('#spotNumber')
+  if(input&&thirdFree(s))input.min='3'
   if(input)input.onkeydown=ev=>{if(ev.key==='Enter')root.querySelector('#practice-propose').click()}
   applyLayout(root);health()
   mobile.update(s,revealed);mobile.paint()
@@ -157,7 +162,7 @@ export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
     if(data==='left')drawing=false
     if(data==='live')bus.postMessage('ok')
    }
-   window.open(new URL('projection.html?v=20261218-mobile1#'+id,import.meta.url),'_blank','noopener,noreferrer')
+   window.open(new URL('projection.html?v=20261218-mobile2#'+id,import.meta.url),'_blank','noopener,noreferrer')
    return
   }
   busy=true

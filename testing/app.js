@@ -22,7 +22,7 @@ const {config} = await import('./config.js');
 const practiceEnabled=testing && config.url==='https://hhuzbripafzspeswplvx.supabase.co' && ['next1-community-testing.pages.dev','localhost','127.0.0.1'].includes(location.hostname);
 document.addEventListener('click',async ev=>{
  if(!practiceEnabled||ev.target.id!=='practiceOpen'||!session||document.querySelector('#practice'))return;
- const {openPractice}=await import('./practice.mjs?v=20261218-mobile1');
+ const {openPractice}=await import('./practice.mjs?v=20261218-mobile2');
  openPractice(async()=>session&&!logoutPromise?rpc('my_role',{},true):null,loadPrivatePlan,annualStage,async()=>{
   await ensureSession()
   const response=await fetch(config.url+'/rest/v1/next1_practice_snapshot_20261215?select=sample&id=eq.1',{cache:'no-store',headers:{apikey:config.key,Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(12000)})
@@ -189,7 +189,7 @@ function header(loginPage=false){if (session && ['home','parking','admin'].inclu
 function footer(){
   return `<footer class="community-signature"><div><img src="logo.jpg" width="28" height="28" alt=""><span>© ${new Date().getFullYear()} 勝輝 NEXT1 公寓大廈管理委員會</span><span class="site-version">測試版 v${APP_VERSION}</span></div></footer>`;
 }
-function stats(state){const n=state.registrations.reduce((a,r)=>a+r.quantity,0),used=state.lots.filter(l=>l.spot).length;return `<div class="stats"><div class="stat"><small>核對通過戶別</small><strong>${state.registrations.length}<small> 戶</small></strong></div><div class="stat"><small>抽籤名額</small><strong>${n}<small> 個</small></strong></div><div class="stat"><small>已選車位</small><strong>${used}<small> 格</small></strong></div><div class="stat green"><small>尚可選擇</small><strong>${59-used}<small> 格</small></strong></div></div>`;}
+function stats(state){const n=state.registrations.reduce((a,r)=>a+r.quantity,0),used=state.lots.filter(l=>l.spot).length;return `<div class="stats"><div class="stat"><small>核對通過戶別</small><strong>${state.registrations.length}<small> 戶</small></strong></div><div class="stat"><small>抽籤名額</small><strong>${n}<small> 個</small></strong></div><div class="stat"><small>已選車位</small><strong>${used}<small> 格</small></strong></div><div class="stat green"><small>一般車位剩餘</small><strong>${59-state.lots.filter(x=>x.spot>=4).length}<small> 格</small></strong></div></div>`;}
 function phaseFlow(state){
  const steps=[['registration','確認登記名單'],['locked','鎖定名單'],['drawn','公布抽籤順位'],['selecting','依序選位'],['completed','確認選位結果']];
  const action={registration:['lock','截止登記並鎖定名單'],locked:['draw','抽出選位順位'],drawn:['start','開始依序選位']}[state.event.phase];

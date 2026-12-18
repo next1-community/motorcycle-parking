@@ -13,3 +13,32 @@ test('手機查詢在揭曉前不傳送順位，選位後同步剩餘數',()=>{
  const a=step(step(step(step(s,'start'),'pending',4),'confirm'),'next')
  assert.deepEqual(snapshot(a,true),{...v,mode:'selecting',position_no:2,free_count:58})
 })
+import {thirdFree,thirdTurn} from './practice-rule.mjs'
+import {renderMap} from '../private-map.mjs'
+import {frame} from './rehearsal-stage.mjs'
+test('03 只供 221-14F 手動選位，其他戶與代排不得選，不扣一般池',()=>{
+ let s=step(step(step(seed(61,6),'lock'),'draw'),'start')
+ s.lots[0].household='221-14F'
+ assert(thirdFree(s))
+ assert.match(renderMap(s,{interactive:true,showThird:thirdTurn(s)}),/data-spot="3" aria-label="3號 可選/)
+ for(const n of [1,2])assert.throws(()=>step(s,'pending',n))
+ assert.throws(()=>step(s,'delegate',3))
+ const pick=step(step(s,'pending',3),'confirm')
+ assert.equal(pick.lots[0].spot,3)
+ assert.equal(snapshot(pick,true).free_count,59)
+ assert.match(frame(pick),/一般車位剩餘　59 格/)
+ const switched=step(step(pick,'change_pending',4),'change_confirm')
+ assert.equal(snapshot(switched,true).free_count,58)
+ assert.equal(step(step(switched,'change_pending',3),'change_confirm').lots[0].spot,3)
+ for(const first of [pick,switched,step(s,'waive')]){
+  const next=step(first,'next')
+  assert(!thirdFree(next))
+  assert.throws(()=>step(next,'pending',3))
+  assert.throws(()=>step(step(step(next,'pending',5),'confirm'),'change_pending',3))
+ }
+ let a=step(pick,'next')
+ for(let n=4;n<=62;n++)a=step(step(step(a,'pending',n),'confirm'),'next')
+ assert.equal(a.event.phase,'completed')
+ assert.equal(a.lots.filter(l=>l.spot).length,60)
+ assert.equal(a.lots.filter(l=>l.waitlist_rank).length,13)
+})

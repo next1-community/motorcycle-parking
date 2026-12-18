@@ -1,4 +1,4 @@
-import {frame,selection,animateDraw} from './rehearsal-stage.mjs?v=20261218-mobile1'
+import {frame,selection,animateDraw} from './rehearsal-stage.mjs?v=20261218-mobile2'
 import {validatePlan} from './private-assets.mjs'
 const id=location.hash.slice(1)
 if(!/^[a-f0-9-]{36}$/.test(id))document.body.textContent='請從測試站的抽籤演練管理開啟投影。'
