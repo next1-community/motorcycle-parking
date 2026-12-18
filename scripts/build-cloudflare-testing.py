@@ -19,6 +19,8 @@ for name in ['engine.mjs', 'history.mjs', 'public-flow.mjs', 'private-map.mjs', 
 (OUT / 'robots.txt').write_text('User-agent: *\nDisallow: /\n')
 config = (OUT / 'testing/config.js').read_text()
 assert TEST in config and 'jfxdyoeilzkqnjtttyny' not in config
+shutil.copy2(ROOT/'testing/lottery.html', OUT/'lottery.html')
+shutil.copy2(ROOT/'testing/lottery.svg', OUT/'testing/lottery.svg')
 hashes = set()
 for p in OUT.rglob('*.html'):
     for attrs, body in re.findall(r'<script\b([^>]*)>(.*?)</script\s*>', p.read_text(), re.S | re.I):

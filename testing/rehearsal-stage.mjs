@@ -17,10 +17,10 @@ export function frame(s,page=0,reveal=false){
  const confirmed=l?.spot, skip=l?.status==='waived'
  const title=list?(done?'選位結果與備取':'抽籤順位揭曉'):focus?(skip?'本次放棄':confirmed?(l.status==='delegated'?'代排已確認':'選位已確認'):p?(method==='delegated'?'代排待確認':'選位待確認'):'請上前選位'):phase==='locked'?'名單鎖定':'機車位公開抽籤'
  return `<section class="stage"><div class="sky"></div><svg class="town" viewBox="0 0 1640 208" preserveAspectRatio="none" fill="#0b3f46">${city}</svg>
- <header><strong>NEXT<span>1</span>　<small>勝輝社區　/　2027 年度機車位</small></strong><b>演練結果・不得公告</b></header>
+ <header><strong>NEXT<span>1</span>　<small>社區　/　2027 年度機車位</small></strong><b>演練結果・不得公告</b></header>
  ${list?`${reveal?ceremony:""}<main ${reveal?"hidden":""} class="results${reveal?" revealing":""}"><h1>${title}<small>${done?'已選 '+used+' 格　備取 '+s.lots.filter(x=>x.waitlist_rank).length+' 名':'共 '+count+' 個名額'}　 /　${idx+1} 頁，共 ${pages} 頁</small></h1><div class="cards">${items.slice(idx*12,idx*12+12).map(x=>`<div><i>${pad(x.rank)}</i><strong>${who(x)}</strong><em>${badge(x)}</em></div>`).join('')}</div></main>`:
  focus?`<main class="focus"><div><small>第 ${pad(n)} 順位　 /　共 ${count} 位</small><h1>${l.household}</h1><p>第 ${l.slot} 名額</p></div><section class="${confirmed?'ok':''}"><small>${title}</small><strong>${skip?'—':confirmed||p?pad(confirmed||p):'···'}</strong><p>${skip?'不列入備取':confirmed||p?'號車位':'等待選號'}</p></section></main>`:
- `<main class="intro"><small>2027　 /　勝輝 NEXT1 區分所有權人會議</small><h1>${title}</h1><p>${s.registrations.length} 戶登記　　 ${count} 個名額　　 59 格開放選位</p></main>`}
+ `<main class="intro"><small>2027　 /　NEXT1 社區 區分所有權人會議</small><h1>${title}</h1><p>${s.registrations.length} 戶登記　　 ${count} 個名額　　 59 格開放選位</p></main>`}
  <footer><span>${focus?'下一順位　'+(s.lots[n]&&used<59?who(s.lots[n]):'—'):list?'順位　 /　戶別 · 名額'+(done?'　 /　結果（備取優先顯示）':''):'依抽籤順位選位　 ·　 請留意叫號'}</span><span>${done?'選位結束':'剩餘車位　'+(59-used)+' 格'}</span></footer></section>`
 }
 

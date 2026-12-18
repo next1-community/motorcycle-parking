@@ -1,4 +1,4 @@
-import {frame,selection,animateDraw} from './rehearsal-stage.mjs?v=20261215-home4'
+import {frame,selection,animateDraw} from './rehearsal-stage.mjs?v=20261218-mobile1'
 import {validatePlan} from './private-assets.mjs'
 const id=location.hash.slice(1)
 if(!/^[a-f0-9-]{36}$/.test(id))document.body.textContent='請從測試站的抽籤演練管理開啟投影。'
@@ -20,6 +20,13 @@ else {
  }
  bus.onmessage=({data})=>{
   seen=Date.now()
+  if(typeof data?.pin==='string'){
+   document.querySelector('.phoneQR')?.remove()
+   if(/^\d{4}$/.test(data.pin)&&document.querySelector('.stage')){
+    document.body.insertAdjacentHTML('beforeend','<aside class="phoneQR">掃碼查順位<img alt="演練順位查詢" src="./lottery.svg">查詢驗證碼<strong>'+data.pin+'</strong><small>演練限定<br>請勿轉傳</small></aside>')
+   }
+   return
+  }
   if(data==='stop'){finish();window.close();return}
   if(data==='ok')return
   const {s,plan,page,area,reveal,transition}=data
@@ -34,6 +41,7 @@ else {
    main.className='choice'
    main.innerHTML=selection(s,validatePlan(plan),area)
   }
+  if(!reveal&&s.event.phase==='drawn')bus.postMessage('displayed')
   if(reveal){
    animateDraw(document.body,s)
    const wait=()=>document.querySelector('.draw')?setTimeout(wait,200):bus.postMessage('finished')

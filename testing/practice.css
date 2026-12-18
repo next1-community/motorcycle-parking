@@ -65,3 +65,7 @@
  #practice .admin-stage .toolbar button{min-height:44px}
  #practice .admin-grid{scroll-margin-top:6px}
 }
+
+#practice .mobilePanel{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#fff5e6;border:1px solid #efd8ac;border-radius:12px;margin:12px auto;color:#703309}
+#practice .mobilePanel b{letter-spacing:.18em;font-size:22px}
+#practice .mobilePanel a{color:#145e56}

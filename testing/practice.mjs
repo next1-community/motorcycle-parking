@@ -1,3 +1,4 @@
+import {mobileControl} from './mobile-control.mjs'
 import {renderMap} from '../private-map.mjs'
 import {applyLayout} from './layout.mjs'
 import {demoSeed,demoAction,available} from '../engine.mjs'
@@ -42,7 +43,7 @@ export function step(state,cmd,n){
  return s
 }
 const names={reopen:"重新開放登記",change_pending:"暫選更改",change_confirm:"確認更改",change_cancel:"取消更改",sample:'建立虛擬名單',lock:'鎖定名單',draw:'抽出順位',start:'開始選位',pending:'暫選',clear:'取消暫選',delegate:'未到代排',confirm:'確認選位',next:'下一位',waive:'放棄',reset:'重置',create:'載入',load:'匯入'}
-export function openPractice(getRole,getPlan,annualStage,getSample){
+export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
  const root=document.createElement('dialog')
  root.id='practice';document.body.append(root)
  let source,editing=null,zoom=1,style="plan",last=0,area=0,plan,delay,page=0,s,admin,busy=false,raw
@@ -54,17 +55,21 @@ export function openPractice(getRole,getPlan,annualStage,getSample){
  root.showModal()
  const btn=(cmd,name=names[cmd])=>`<button data-do="${cmd}">${name}</button>`
  let bus,waiting=false,drawing=false,timeout
+ let revealed=false
+ const mobile=mobileControl(root,mobileRpc,pin=>bus?.postMessage({pin}))
  function disconnect(){
   clearTimeout(timeout)
   bus?.postMessage('stop');bus?.close();bus=null
   waiting=drawing=false
  }
  function show(reveal=false,transition=false){
+  if(s)mobile.update(s,revealed)
   if(!bus)return
   if(!s)return disconnect()
   const event=transition?{...s.event,phase:'locked'}:s.event
   drawing=reveal
   bus.postMessage({s:{event,lots:s.lots,registrations:s.registrations},plan:event.phase==='selecting'?plan:null,page,area,reveal,transition})
+  mobile.paint()
  }
  function health(){
   const el=root.querySelector('.health')
@@ -85,7 +90,7 @@ export function openPractice(getRole,getPlan,annualStage,getSample){
   const map=interactive=>renderMap(s,{interactive,mapStyle:style,zoom,plan})
   const upcoming=()=>'<ul class="nextlist">'+(s.lots.slice(e.current_rank,e.current_rank+3).map(x=>`<li><small>${x.rank} 順位</small><b>${x.household}</b><small>名額 ${x.slot}</small></li>`).join('')||'<li>已是最後一位</li>')+'</ul>'
   const html=annualStage(s,editing,map,upcoming,hint)
-  root.innerHTML=`<div class="ops"><b>演練 · 實際戶別 · 不得公告</b><span class="health"></span>${btn('screen','開啟住戶投影 ↗')}${['drawn','completed'].includes(ph)?btn('prev','上一頁')+btn('more','下一頁')+' '+(page+1)+' / '+Math.ceil(s.lots.length/12):''}${btn('reset','重置演練')}${btn('exit','離開')}</div>${html}
+  root.innerHTML=`<div class="ops"><b>演練 · 實際戶別 · 不得公告</b><span class="health"></span>${btn('screen','開啟住戶投影 ↗')}${['drawn','completed'].includes(ph)?btn('prev','上一頁')+btn('more','下一頁')+' '+(page+1)+' / '+Math.ceil(s.lots.length/12):''}${btn('reset','重置演練')}${btn('exit','離開')}</div><div class="mobilePanel"></div>${html}
   <section class="card"><div class="toolbar">${btn('export','匯出目前清冊')}<input type="search" placeholder="查詢戶別" aria-label="查詢戶別"></div>
   <h2>${lot?'抽籤順位與選位結果':'住戶登記名單'}</h2><table><tbody>${(lot?s.lots:s.registrations).map(x=>'<tr><td>'+(lot?line(x):x.household+'　'+x.quantity+' 個名額　'+(x.old.length?'原車位 '+x.old.join('、')+' 號':'無原車位'))+'</td></tr>').join('')}</tbody></table></section>`
   root.querySelector('input[type=search]').oninput=ev=>root.querySelectorAll('tr').forEach(tr=>tr.hidden=!tr.textContent.toUpperCase().includes(ev.target.value.trim().toUpperCase()))
@@ -98,6 +103,7 @@ export function openPractice(getRole,getPlan,annualStage,getSample){
   const input=root.querySelector('#spotNumber')
   if(input)input.onkeydown=ev=>{if(ev.key==='Enter')root.querySelector('#practice-propose').click()}
   applyLayout(root);health()
+  mobile.update(s,revealed);mobile.paint()
   if(ph==='selecting'&&root.querySelector('.admin-grid'))root.querySelector('.admin-grid').scrollIntoView({block:'start'})
   else root.scrollTop=0
  }
@@ -147,11 +153,11 @@ export function openPractice(getRole,getPlan,annualStage,getSample){
    timeout=setTimeout(()=>{if(waiting){disconnect();alert('投影尚未連線。請允許彈出視窗，或使用 Chrome 開啟測試站。')}},12000)
    bus.onmessage=({data})=>{last=data==="left"?0:Date.now();
     if(data==='ready'){waiting=false;clearTimeout(timeout);show(drawing,!!delay)}
-    if(data==='finished')drawing=false
+    if((data==='finished'&&drawing)||(data==='displayed'&&!drawing&&s.event.phase==='drawn')){drawing=false;revealed=true;mobile.update(s,true)}
     if(data==='left')drawing=false
     if(data==='live')bus.postMessage('ok')
    }
-   window.open(new URL('projection.html?v=20261215-home4#'+id,import.meta.url),'_blank','noopener,noreferrer')
+   window.open(new URL('projection.html?v=20261218-mobile1#'+id,import.meta.url),'_blank','noopener,noreferrer')
    return
   }
   busy=true
@@ -160,6 +166,8 @@ export function openPractice(getRole,getPlan,annualStage,getSample){
 
    if(cmd==='lock'&&!confirm('截止登記並鎖定本輪演練名單？'))return
    if(['draw','waive','reset','erase'].includes(cmd)&&!confirm(({draw:'鎖定本輪演練順位？',waive:'確定放棄目前一個名額？',reset:'清除本輪順位及選位，保留演練名單與操作紀錄？',erase:'刪除此機演練名單、進度和紀錄？已下載的檔案請另行清除。'})[cmd]))return
+   if(cmd==='reset'){await mobile.close();revealed=false}
+   if(cmd==='draw')revealed=false
    let next
 
 

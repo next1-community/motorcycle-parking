@@ -1,0 +1,6 @@
+body:has(.phoneQR){grid-template-columns:84fr 16fr}
+body:has(.phoneQR) .stage{width:min(84vw,177.77vh)}
+.phoneQR{display:grid;text-align:center;font-size:1.75vw;gap:1.2vw;color:#ffdfa3;align-content:center}
+.phoneQR img{width:14vw;border-radius:.5vw}
+.phoneQR strong{letter-spacing:.16em;font-size:3vw;color:white}
+.phoneQR small{color:#aad2cc;font-size:1.2vw}
