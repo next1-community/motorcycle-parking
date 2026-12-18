@@ -16,7 +16,7 @@ function drawNotice(canvas, qr, title, account, code, expiry) {
   }
   box(0,0,900,830,'white');
   box(0,0,900,82,'#105f53');
-  line('勝輝 NEXT1 社區',40,54,36,700,'white');
+  line('NEXT1 社區',40,54,36,700,'white');
   line('帳號啟用通知',40,151,46,700);
   line('測試用',355,148,26,600);
   line('請使用以下資料啟用帳號並設定密碼。',40,206);

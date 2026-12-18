@@ -36,6 +36,9 @@ function results(){
 }
 function list(){
  const d=$('dialog'),live=stage===5&&!full(),previous=d.querySelector('.rankScroll')?.scrollTop
+ const focused=d.contains(document.activeElement)?document.activeElement:null
+ const jumpRank=focused?.dataset.jump
+ const wasCurrent=focused?.classList.contains('now')
  const mine=data.flatMap((x,i)=>x===home?[i+1]:[])
  const jumps=mine.map(n=>'<button data-jump="'+n+'">我的第 '+n+' 順位</button>').join('')
  d.setAttribute('aria-label','抽籤順位')
@@ -53,6 +56,11 @@ function list(){
  if(previous!=null)box.scrollTop=previous
  else jump(live?rank:mine[0]||(full()?rank+1:1))
  $('#close').onclick=()=>d.close()
+ if(focused){
+  const target=focused.id==='close'?$('#close'):wasCurrent?d.querySelector('.now'):
+   jumpRank?Array.from(d.querySelectorAll('[data-jump]:not(.now)')).find(b=>b.dataset.jump===jumpRank):box
+  ;(target||box).focus({preventScroll:true})
+ }
 }
 function render(){
  $('article').innerHTML='<header class="'+([4,5].includes(stage)?'short':'')+'"><div class="brand"><div><strong>NEXT1</strong>　社區</div><em>迎 春 納 福</em></div><div class="hero"><div class="label">'+(stage?'2027 年度':'年度服務')+'</div><h1>機車位抽籤'+([4,5].includes(stage)?'':'<br>')+'順位查詢</h1>'+(stage?'<time>01 月 09 日　星期六</time>':'')+ram+'</div></header><main>'+content()+'</main><footer>NEXT1 社區管理中心　｜　測試站演練</footer>'

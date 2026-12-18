@@ -48,7 +48,7 @@ for path in sorted(OUT.rglob('*')):
         digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
         style_hashes.add("'sha256-" + digest + "'")
     if name.endswith('.html') and path.parent == OUT / 'testing':
-        source = source.replace('</head>', '<link rel="stylesheet" href="fixed.css"></head>')
+        source = source.replace('</head>', '<link rel="stylesheet" href="/testing/fixed.css"></head>')
     path.write_text(source)
 (OUT / 'testing/fixed.css').write_text(chr(10).join(
     f'[data-fixed-css="{key}"]' + '{' + css + '}' for css,key in declarations.items()))
