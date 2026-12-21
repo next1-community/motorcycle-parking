@@ -16,9 +16,14 @@ test('手機查詢在揭曉前不傳送順位，選位後同步剩餘數',()=>{
 import {thirdFree,thirdTurn} from './practice-rule.mjs'
 import {renderMap} from '../private-map.mjs'
 import {frame} from './rehearsal-stage.mjs'
-test('03 只供 221-14F 手動選位，其他戶與代排不得選，不扣一般池',()=>{
+test('03 只供 225-14F 手動選位，其他戶與代排不得選，不扣一般池',()=>{
  let s=step(step(step(seed(61,6),'lock'),'draw'),'start')
- s.lots[0].household='221-14F'
+ for(const other of ['221-12F','221-14F']){
+  s.lots[0].household=other
+  assert.equal(thirdFree(s),false)
+  assert.throws(()=>step(s,'pending',3))
+ }
+ s.lots[0].household='225-14F'
  assert(thirdFree(s))
  assert.match(renderMap(s,{interactive:true,showThird:thirdTurn(s)}),/data-spot="3" aria-label="3號 可選/)
  for(const n of [1,2])assert.throws(()=>step(s,'pending',n))
