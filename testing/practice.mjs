@@ -1,7 +1,7 @@
 import {thirdFree,thirdTurn} from './practice-rule.mjs'
 import {mobileControl} from './mobile-control.mjs?v=1218-4'
 import {renderMap} from '../private-map.mjs?v=1218-03'
-import {applyLayout} from './layout.mjs'
+import {applyLayout} from './layout.mjs?v=bayfix2'
 import {demoSeed,demoAction,available} from '../engine.mjs?v=1218-03'
 import {previous} from './rehearsal-stage.mjs?v=change1'
 const key='next1.practice.2027.1215.home4'
@@ -143,7 +143,12 @@ export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
  root.onclick=async ev=>{
   const b=ev.target.closest('[data-do]');if(!b||busy)return
   let cmd=b.dataset.do
-  if(cmd==='propose'){cmd='pending';b.dataset.n=root.querySelector('#spotNumber').value}
+  if(cmd==='propose'){
+   const input=root.querySelector('#spotNumber')
+   if(!input?.value||!input.checkValidity()){alert('請輸入可選的車位號碼');input?.focus();return}
+   cmd=editing===s.event.current_rank?'change_pending':'pending'
+   b.dataset.n=input.value
+  }
   if(['editSpot','cancelEdit','mapStyle','zoomIn','zoomOut','mapFit'].includes(cmd)){
    if(cmd==='editSpot')editing=s.event.current_rank
    if(cmd==='cancelEdit')editing=null

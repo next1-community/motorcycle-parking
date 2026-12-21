@@ -22,7 +22,7 @@ const {config} = await import('./config.js');
 const practiceEnabled=testing && config.url==='https://hhuzbripafzspeswplvx.supabase.co' && ['next1-community-testing.pages.dev','localhost','127.0.0.1'].includes(location.hostname);
 document.addEventListener('click',async ev=>{
  if(!practiceEnabled||ev.target.id!=='practiceOpen'||!session||document.querySelector('#practice'))return;
- const {openPractice}=await import('./practice.mjs?v=change1');
+ const {openPractice}=await import('./practice.mjs?v=bayfix2');
  openPractice(async()=>session&&!logoutPromise?rpc('my_role',{},true):null,loadPrivatePlan,annualStage,async()=>{
   await ensureSession()
   const response=await fetch(config.url+'/rest/v1/next1_practice_snapshot_20261215?select=sample&id=eq.1',{cache:'no-store',headers:{apikey:config.key,Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(12000)})
@@ -231,7 +231,7 @@ function lotStatus(lot){return lot?.status==='waitlisted'?'備取 '+lot.waitlist
 let editingRank = null;
 function changeControls(event, lot, editingRank, lots) {
  if (!lot?.spot) return '';
- if (event.pending_spot) return `<div class="pending"><b>${lots&&event.pending_mode==='delegated'?'未到場代排 · ':''}${lot.spot===event.pending_spot?'保留 '+lot.spot+' 號':lot.spot+' 號改為 '+event.pending_spot+' 號'}</b><div class="toolbar"><button class="primary" data-action="change_confirm">確認更改</button><button data-action="change_cancel">取消更改</button></div></div>`;
+ if (event.pending_spot) return `<div class="pending" aria-live="polite"><small>${esc(lot.household)} · 請核對車號</small><b>${lots&&event.pending_mode==='delegated'?'未到場代排 · ':''}${lot.spot===event.pending_spot?'保留 '+lot.spot+' 號':lot.spot+' 號改為 '+event.pending_spot+' 號'}</b><div class="toolbar"><button class="primary" data-action="change_confirm">確認更改</button><button data-action="change_cancel">取消更改</button></div></div>`;
  if (editingRank === lot.rank) {
   if(!lots)return '<p>請點選可用車格，原車位會保留至確認更改。</p><button id="cancelEdit">取消更改</button>'
   const occupied=new Set(lots.filter(x=>x.rank!==lot.rank).map(x=>x.spot))
@@ -239,7 +239,7 @@ function changeControls(event, lot, editingRank, lots) {
   const auto=min && (min!==lot.spot || lot.status!=='delegated')
     ? `<button class="primary" data-action="change_delegate" data-n="${min}">未到場，依最小號代排（${min} 號）</button>`
     : min ? '已代排最小號。' : '目前沒有可代排的一般車位。'
-  return `<p>可手動選位或代排。確認前保留 ${lot.spot} 號。</p><div class="toolbar">${auto}<button id="cancelEdit">取消更改</button></div>`
+  return `<p>確認前保留 ${lot.spot} 號。請輸入新車號、點選車格或代排。</p><div class="spot-input"><input id="spotNumber" type="number" inputmode="numeric" min="4" max="62" placeholder="新車位號碼" aria-label="新車位號碼"><button type="button" class="primary" id="propose">顯示待確認</button></div><div class="toolbar">${auto}<button id="cancelEdit">取消更改</button></div>`
  }
  return '<button id="editSpot">更改車位</button>';
 }
