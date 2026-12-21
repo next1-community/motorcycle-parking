@@ -51,3 +51,24 @@ test('演練按戶別對應零、一或兩個原車位，拒絕重複配位',()=
  rows[2][2]=[4]
  assert.throws(()=>fromSnapshot(rows))
 })
+test('更改選位可改代排，保留原位至確認，排除特殊位與其他名額',()=>{
+ for(const original of [28,4,3]){
+  let s=seed(1,0)
+  for(const cmd of ['lock','draw','start'])s=step(s,cmd)
+  s.lots[0].household='225-14F'
+  s=step(step(s,'pending',original),'confirm')
+  assert.throws(()=>step(s,'change_delegate',3))
+  const p=step(s,'change_delegate',4)
+  assert.equal(p.lots[0].spot,original)
+  assert.equal(p.lots[0].status,'selected')
+  assert.deepEqual(step(p,'change_cancel').lots,s.lots)
+  const c=step(p,'change_confirm')
+  assert.equal(c.lots[0].spot,4)
+  assert.equal(c.lots[0].status,'delegated')
+  if(original===28){
+   s.lots.push({...s.lots[0],rank:2,slot:2,spot:4})
+   assert.throws(()=>step(s,'change_delegate',4))
+   assert.equal(step(s,'change_delegate',5).event.pending_spot,5)
+  }
+ }
+})

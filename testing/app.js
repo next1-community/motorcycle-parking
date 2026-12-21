@@ -22,7 +22,7 @@ const {config} = await import('./config.js');
 const practiceEnabled=testing && config.url==='https://hhuzbripafzspeswplvx.supabase.co' && ['next1-community-testing.pages.dev','localhost','127.0.0.1'].includes(location.hostname);
 document.addEventListener('click',async ev=>{
  if(!practiceEnabled||ev.target.id!=='practiceOpen'||!session||document.querySelector('#practice'))return;
- const {openPractice}=await import('./practice.mjs?v=20261218-mobile4');
+ const {openPractice}=await import('./practice.mjs?v=change1');
  openPractice(async()=>session&&!logoutPromise?rpc('my_role',{},true):null,loadPrivatePlan,annualStage,async()=>{
   await ensureSession()
   const response=await fetch(config.url+'/rest/v1/next1_practice_snapshot_20261215?select=sample&id=eq.1',{cache:'no-store',headers:{apikey:config.key,Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(12000)})
@@ -229,10 +229,18 @@ function nextList(showSlot = true, limit = 3){return `<ul class="nextlist">${sta
 function lotStatus(lot){return lot?.status==='waitlisted'?'備取 '+lot.waitlist_rank+' 號':statusName[lot?.status];}
 
 let editingRank = null;
-function changeControls(event, lot, editingRank) {
+function changeControls(event, lot, editingRank, lots) {
  if (!lot?.spot) return '';
- if (event.pending_spot) return `<div class="pending"><b>${lot.spot} 號改為 ${event.pending_spot} 號</b><div class="toolbar"><button class="primary" data-action="change_confirm">確認更改</button><button data-action="change_cancel">取消更改</button></div></div>`;
- if (editingRank === lot.rank) return '<p>請點選右側可用車格，原車位會保留至確認更改。</p><button id="cancelEdit">取消更改</button>';
+ if (event.pending_spot) return `<div class="pending"><b>${lots&&event.pending_mode==='delegated'?'未到場代排 · ':''}${lot.spot===event.pending_spot?'保留 '+lot.spot+' 號':lot.spot+' 號改為 '+event.pending_spot+' 號'}</b><div class="toolbar"><button class="primary" data-action="change_confirm">確認更改</button><button data-action="change_cancel">取消更改</button></div></div>`;
+ if (editingRank === lot.rank) {
+  if(!lots)return '<p>請點選可用車格，原車位會保留至確認更改。</p><button id="cancelEdit">取消更改</button>'
+  const occupied=new Set(lots.filter(x=>x.rank!==lot.rank).map(x=>x.spot))
+  const min=Array.from({length:59},(_,i)=>i+4).find(n=>!occupied.has(n))
+  const auto=min && (min!==lot.spot || lot.status!=='delegated')
+    ? `<button class="primary" data-action="change_delegate" data-n="${min}">未到場，依最小號代排（${min} 號）</button>`
+    : min ? '已代排最小號。' : '目前沒有可代排的一般車位。'
+  return `<p>可手動選位或代排。確認前保留 ${lot.spot} 號。</p><div class="toolbar">${auto}<button id="cancelEdit">取消更改</button></div>`
+ }
  return '<button id="editSpot">更改車位</button>';
 }
 function homeView(){
@@ -322,7 +330,7 @@ function homeView(){
   ${upcomingCard('汽車位')}
   ${upcomingCard('社區弱電設備')}${upcomingCard('社區資產')}</div>`:''}<section class="staff-accounts"></section></div><aside class="community-calendar"></aside></div>`}</section>`;
 }
-function annualStage(state,editingRank,mapHTML,upcoming,hint=""){const e=state.event,l=state.lots[e.current_rank-1],isSelecting=e.phase==='selecting';return `<div class="pagehead"><div><div class="eyebrow">COMMUNITY MANAGEMENT</div><h1>本年度抽籤作業</h1><p class="muted">名單確認、公開抽籤、依序選位與本年度結果查詢。</p></div><div></div></div>${phaseFlow(state)}${isSelecting?`<div class="admin-grid"><div class="card admin-stage"><div class="rank-label">現在輪到 · CURRENT TURN</div><div class="rank-number">${String(e.current_rank).padStart(2,'0')}</div><div class="house">${esc(l?.household||'—')}</div><span class="pill">名額 ${l?.slot||1}</span>${hint}<p class="note">請點選車格或輸入號碼，再核對戶別與車位。</p>${l?.status==='waiting'?`<div class="spot-input" style="margin-top:20px"><input id="spotNumber" type="number" min="4" max="62" placeholder="車位號碼" aria-label="車位號碼"><button class="primary" id="propose">顯示待確認</button></div>${e.pending_spot?`<div class="pending"><small>${e.pending_mode==='delegated'?'未到代排':'住戶選擇'} · 請覆誦並確認</small><b>${esc(l.household)} → ${e.pending_spot} 號</b><div class="toolbar"><button class="primary" data-action="confirm">確認選位</button><button data-action="clear">重新選擇</button></div></div>`:''}<div class="toolbar"><button class="small" id="delegate">未到場，建議最小可用號碼</button><button class="small danger" data-action="waive">記錄本名額放棄</button></div>`:`<div class="success"><h3>${l?.spot?l.spot+' 號車位已選定':statusName[l?.status]||''}</h3>${changeControls(e,l,editingRank)}<button class="primary" ${e.pending_spot || editingRank===l?.rank?'disabled':''} data-action="next">${testing&&!available(state).length?'完成選位並公布備取':'叫下一位 →'}</button></div>`}<h3 style="margin-top:25px">接下來請準備</h3>${upcoming()}</div><div class="card">${mapHTML(l?.status==='waiting' || editingRank===l?.rank || !!e.pending_spot)}</div></div>`:''}${stats(state)}`}
+function annualStage(state,editingRank,mapHTML,upcoming,hint="",practice=false){const e=state.event,l=state.lots[e.current_rank-1],isSelecting=e.phase==='selecting';return `<div class="pagehead"><div><div class="eyebrow">COMMUNITY MANAGEMENT</div><h1>本年度抽籤作業</h1><p class="muted">名單確認、公開抽籤、依序選位與本年度結果查詢。</p></div><div></div></div>${phaseFlow(state)}${isSelecting?`<div class="admin-grid"><div class="card admin-stage"><div class="rank-label">現在輪到 · CURRENT TURN</div><div class="rank-number">${String(e.current_rank).padStart(2,'0')}</div><div class="house">${esc(l?.household||'—')}</div><span class="pill">名額 ${l?.slot||1}</span>${hint}<p class="note">請點選車格或輸入號碼，再核對戶別與車位。</p>${l?.status==='waiting'?`<div class="spot-input" style="margin-top:20px"><input id="spotNumber" type="number" min="4" max="62" placeholder="車位號碼" aria-label="車位號碼"><button class="primary" id="propose">顯示待確認</button></div>${e.pending_spot?`<div class="pending"><small>${e.pending_mode==='delegated'?'未到代排':'住戶選擇'} · 請覆誦並確認</small><b>${esc(l.household)} → ${e.pending_spot} 號</b><div class="toolbar"><button class="primary" data-action="confirm">確認選位</button><button data-action="clear">重新選擇</button></div></div>`:''}<div class="toolbar"><button class="small" id="delegate">未到場，建議最小可用號碼</button><button class="small danger" data-action="waive">記錄本名額放棄</button></div>`:`<div class="success"><h3>${l?.spot?l.spot+' 號車位已選定':statusName[l?.status]||''}</h3>${changeControls(e,l,editingRank,practice?state.lots:null)}<button class="primary" ${e.pending_spot || editingRank===l?.rank?'disabled':''} data-action="next">${testing&&!available(state).length?'完成選位並公布備取':'叫下一位 →'}</button></div>`}<h3 style="margin-top:25px">接下來請準備</h3>${upcoming()}</div><div class="card">${mapHTML(l?.status==='waiting' || editingRank===l?.rank || !!e.pending_spot)}</div></div>`:''}${stats(state)}`}
 function adminView(){if(mode==='cloud'&&!state.is_admin)return loginView();if(adminSection==='history')return `<div class="pagehead"><div><h1>歷年中籤紀錄</h1></div></div>${renderHistory({data:historyData,year:historyYear,household:historyHousehold,spot:historySpot,loading:historyLoading,error:historyError,demo:mode==='demo'})}`;return `${annualStage(state,editingRank,mapHTML,()=>nextList())}<section class="card" id="applicationReview" style="margin:24px 0"></section><div class="toolbar"><button id="showApplicationReview">住戶申請核對</button><button id="showAnnualLookup">查詢戶別</button><button id="exportResults">匯出目前清冊</button>${mode==='demo'?'<button id="resetDemo" class="danger">重設演練進度</button>':''}<span class="note" id="displayHealth">${displayConnected?Date.now()-lastAck<5000?'● 投放畫面已連接':'投放畫面回應中斷，請先檢查':'尚未開啟會議投放畫面'}</span></div>${annualLookup()}<div class="card" style="margin-top:23px"><div class="split"><h2>${drawer==='lots'?'抽籤順位與選位結果':'住戶登記名單'}</h2><button class="small" id="toggleTable">${drawer==='lots'?'查看登記':'查看順位'}</button></div>${drawer==='lots'?table(drawer):renderRegistrationBoard(state,{admin:true})}</div>`;}
 function displayView(){
  const cards = state.event.phase === 'drawn' && revealPage();

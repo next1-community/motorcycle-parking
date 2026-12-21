@@ -187,7 +187,7 @@ function laneContext(state){
  return plan.svg.replace(/viewBox="[^"]+"/,'viewBox="'+view+'"').replace(/ preserveAspectRatio="[^"]+"/,'').replace('<svg ','<svg preserveAspectRatio="none" ').replace('</svg>',stallLines+pins()+'</svg>')
  }
  return `<aside><small>第 ${pad(i+1)} 順位　/　${order.length}</small><h1>${l.household}</h1><p>第 ${l.slot} 名額</p>
- ${historyBox()}<div class="choiceBox ${l.spot?'done':''}">${l.status==='waived'?'本次放棄':pending&&l.spot?'更改待確認':l.spot?(l.status==='delegated'?'代排完成':'✓ 選位成功'):pending?(s.event.pending_mode==='delegated'?'代排待確認':'請確認車位'):'請上前選位'}<strong>${n?pad(n)+' 號':l.status==='waived'?'—':'等待選號'}</strong></div>
+ ${historyBox()}<div class="choiceBox ${l.spot?'done':''}">${l.status==='waived'?'本次放棄':pending&&l.spot?(s.event.pending_mode==='delegated'?'代排待確認':'更改待確認'):l.spot?(l.status==='delegated'?'代排完成':'✓ 選位成功'):pending?(s.event.pending_mode==='delegated'?'代排待確認':'請確認車位'):'請上前選位'}<strong>${n?pad(n)+' 號':l.status==='waived'?'—':'等待選號'}</strong></div>
  <div class="legend"><span class="key0">◇ 原車位僅供參考，不保留</span><br>● 可選　 <span class="key1">■ 暫選</span>　<span class="key2">■ 已選</span>　 <span class="key3">■ 不開放</span></div></aside>
  <div class="plan">${laneContext({lots:order})}</div>`
 }

@@ -3,7 +3,7 @@ import {mobileControl} from './mobile-control.mjs?v=1218-4'
 import {renderMap} from '../private-map.mjs?v=1218-03'
 import {applyLayout} from './layout.mjs'
 import {demoSeed,demoAction,available} from '../engine.mjs?v=1218-03'
-import {previous} from './rehearsal-stage.mjs?v=20261218-mobile3'
+import {previous} from './rehearsal-stage.mjs?v=change1'
 const key='next1.practice.2027.1215.home4'
 export function fromSnapshot(rows){
  const state=demoSeed(),seen=new Set(),spots=new Set()
@@ -30,10 +30,17 @@ export function step(state,cmd,n){
  if(cmd.startsWith('change_')){
   const s=structuredClone(state),e=s.event,l=s.lots[e.current_rank-1]
   if(e.phase!=='selecting'||!l?.spot)throw Error('尚未選位')
-  const choices=available(s);if(thirdFree(s))choices.push(3)
-  if(cmd==='change_pending'&&choices.includes(n))e.pending_spot=n
-  else if(cmd==='change_confirm'&&choices.includes(e.pending_spot)){l.spot=e.pending_spot;e.pending_spot=null}
-  else if(cmd==='change_cancel')e.pending_spot=null
+  const choices=available(s);if(l.status!=='delegated'&&thirdFree(s))choices.push(3)
+  const min=available({...s,lots:s.lots.filter(x=>x.rank!==l.rank)})[0]
+  if(cmd==='change_delegate'&&min&&n===min){
+   e.pending_spot=min;e.pending_mode='delegated'
+  }else if(cmd==='change_pending'&&choices.includes(n)){
+   e.pending_spot=n;e.pending_mode='selected'
+  }else if(cmd==='change_confirm'&&(e.pending_mode==='delegated'?min&&min===e.pending_spot:choices.includes(e.pending_spot))){
+   l.spot=e.pending_spot
+   if(e.pending_mode==='delegated')l.status='delegated'
+   e.pending_spot=null
+  }else if(cmd==='change_cancel'){e.pending_spot=null;e.pending_mode=l.status}
   else throw Error('車位無法選取')
   return s
  }
@@ -44,7 +51,7 @@ export function step(state,cmd,n){
  }
  return s
 }
-const names={reopen:"重新開放登記",change_pending:"暫選更改",change_confirm:"確認更改",change_cancel:"取消更改",sample:'建立虛擬名單',lock:'鎖定名單',draw:'抽出順位',start:'開始選位',pending:'暫選',clear:'取消暫選',delegate:'未到代排',confirm:'確認選位',next:'下一位',waive:'放棄',reset:'重置',create:'載入',load:'匯入'}
+const names={change_delegate:"更改為未到場代排",reopen:"重新開放登記",change_pending:"暫選更改",change_confirm:"確認更改",change_cancel:"取消更改",sample:'建立虛擬名單',lock:'鎖定名單',draw:'抽出順位',start:'開始選位',pending:'暫選',clear:'取消暫選',delegate:'未到代排',confirm:'確認選位',next:'下一位',waive:'放棄',reset:'重置',create:'載入',load:'匯入'}
 export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
  const root=document.createElement('dialog')
  root.id='practice';document.body.append(root)
@@ -93,7 +100,7 @@ export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
   const map=interactive=>renderMap(s,{interactive,mapStyle:style,zoom,plan,showThird:thirdTurn(s)||s.lots.some(x=>x.spot===3)})
   const upcoming=()=>'<ul class="nextlist">'+(s.lots.slice(e.current_rank,e.current_rank+3).map(x=>`<li><small>${x.rank} 順位</small><b>${x.household}</b><small>名額 ${x.slot}</small></li>`).join('')||'<li>已是最後一位</li>')+'</ul>'
   const special=thirdFree(s)&&lot.status==='waiting'&&!e.pending_spot&&!prior?.includes(3)?'<button class="quick" data-do="pending" data-n="3">本戶可另選 03 號</button>':''
-  const html=annualStage(s,editing,map,upcoming,hint+special)
+  const html=annualStage(s,editing,map,upcoming,hint+special,true)
   root.innerHTML=`<div class="ops"><b>演練 · 實際戶別 · 不得公告</b><span class="health"></span>${btn('screen','開啟住戶投影 ↗')}${['drawn','completed'].includes(ph)?btn('prev','上一頁')+btn('more','下一頁')+' '+(page+1)+' / '+Math.ceil(s.lots.length/12):''}${btn('reset','重置演練')}${btn('exit','離開')}</div><div class="mobilePanel"></div>${html}
   <section class="card"><div class="toolbar">${btn('export','匯出目前清冊')}<input type="search" placeholder="查詢戶別" aria-label="查詢戶別"></div>
   <h2>${lot?'抽籤順位與選位結果':'住戶登記名單'}</h2><table><tbody>${(lot?s.lots:s.registrations).map(x=>'<tr><td>'+(lot?line(x):x.household+'　'+x.quantity+' 個名額　'+(x.old.length?'原車位 '+x.old.join('、')+' 號':'無原車位'))+'</td></tr>').join('')}</tbody></table></section>`
@@ -162,7 +169,7 @@ export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
     if(data==='left')drawing=false
     if(data==='live')bus.postMessage('ok')
    }
-   window.open(new URL('projection.html?v=20261218-mobile3#'+id,import.meta.url),'_blank','noopener,noreferrer')
+   window.open(new URL('projection.html?v=change1#'+id,import.meta.url),'_blank','noopener,noreferrer')
    return
   }
   busy=true
@@ -184,7 +191,7 @@ export function openPractice(getRole,getPlan,annualStage,getSample,mobileRpc){
    }else{
     if(cmd==='reset'){next=structuredClone(source);next.log=s.log;zoom=1;style='plan'}
     if(!next)next=step(s,cmd,cmd==='delegate'?available(s)[0]:Number(b.dataset.n))
-    next.log.push(new Date().toLocaleString('zh-TW')+'　'+names[cmd]+'　'+(s?.lots[s.event.current_rank-1]?.rank||''))
+    next.log.push(new Date().toLocaleString('zh-TW')+'　'+names[cmd]+'　'+(s?.lots[s.event.current_rank-1]?.rank||'')+(cmd.startsWith('change_')?'　'+s.lots[s.event.current_rank-1].spot+' 號 → '+(next.event.pending_spot||next.lots[next.event.current_rank-1].spot)+' 號':''))
     localStorage.setItem(key,JSON.stringify(next,(k,v)=>k==='old'||k==='households'?undefined:k==='household'?source.registrations.findIndex(r=>r.household===v):v));page=0
    }
    editing=null;area=0;render()
