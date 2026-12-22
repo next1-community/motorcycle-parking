@@ -8,7 +8,9 @@ if OUT.exists():
     shutil.rmtree(OUT)
 SITE = OUT / 'motorcycle-parking'
 SITE.mkdir(parents=True)
-files = "layout.mjs guard.css guard.mjs people.css people.mjs people-dates.mjs login-screen.mjs login-screen.css login-building.jpg activation-notice.mjs activation-url.png accounts.js app.js application-review.mjs calendar.css calendar.js community-exterior.jpg community-lobby.jpg config.js draw-scene.css draw-scene.js engine.mjs finance.css finance.js history.mjs index.html login-progress.mjs logo.jpg map.mjs next1-community-share-v2.png parking-changes.css parking-changes.mjs portal.css private-assets.mjs private-map.mjs public-flow.mjs rank-reveal.css rank-reveal.js register.html registration-terms.mjs release-history.css release-history.mjs release-policy.mjs resident-registration-v2.png roster.mjs roster-export.mjs session-logout.mjs style.css vendors.js".split()
+files = "meeting.mjs meeting.css meeting-rule.mjs meeting-map.mjs stage.css stage.mjs projection.html projection.mjs mobile-control.mjs mobile-screen.css lottery.mjs lottery.png lottery.css layout.mjs guard.css guard.mjs people.css people.mjs people-dates.mjs login-screen.mjs login-screen.css login-building.jpg activation-notice.mjs activation-url.png accounts.js app.js application-review.mjs calendar.css calendar.js community-exterior.jpg community-lobby.jpg config.js draw-scene.css draw-scene.js engine.mjs finance.css finance.js history.mjs index.html login-progress.mjs logo.jpg map.mjs next1-community-share-v2.png parking-changes.css parking-changes.mjs portal.css private-assets.mjs private-map.mjs public-flow.mjs rank-reveal.css rank-reveal.js register.html registration-terms.mjs release-history.css release-history.mjs release-policy.mjs resident-registration-v2.png roster.mjs roster-export.mjs session-logout.mjs style.css vendors.js".split()
+for name in ['lottery.html','favicon.ico']:
+    shutil.copy2(ROOT / name, OUT / name)
 for name in files:
     shutil.copy2(ROOT / name, SITE / name)
 for name in ['index.html', 'register.html']:
@@ -36,6 +38,8 @@ def stylesheet(match):
         raise ValueError('Dynamic style requires a typed CSS property binding')
     key = declarations.setdefault(css, len(declarations))
     return f' data-fixed-css="{key}"'
+for name in ['lottery.html','favicon.ico']:
+    shutil.copy2(ROOT / name, OUT / name)
 for name in files:
     if not name.endswith(('.js', '.mjs', '.html')):
         continue

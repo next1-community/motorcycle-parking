@@ -1,0 +1,93 @@
+#meeting{width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--bg,#f4f5ef);color:#183b36;padding:0 2vw 40px;border:0;border-radius:0;margin:0;overflow:auto}
+#meeting .ops{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:50;background:#123d3a;color:white;padding:10px 2vw;margin:0 -2vw 12px}
+#meeting .ops b{color:#ffdb9d;margin-right:auto}
+#meeting .ops button{padding:8px 12px;background:#f2faf7;color:#123d3a}
+#meeting .ops [data-do=reset]{color:#ffdab1;background:transparent;border:1px solid #ffdab1}
+#meeting .pagehead{margin:10px 0}#meeting h1{font-size:26px}
+#meeting .prevSpot{background:#efeaff;color:#473277;border-radius:12px;padding:10px;margin:10px 0}
+#meeting .quick{background:#623998;color:white;margin:5px 3px 0 0}
+#meeting .oldBay{outline:3px solid #873cf0;z-index:4}
+#app .home-module .home-actions:has(#meetingOpen){gap:12px}
+#app .home-actions:has(#meetingOpen) > :is(a,#meetingOpen){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:46px;padding:9px 16px;line-height:1.5;border-radius:8px;font-size:15px}
+#app .home-actions #meetingOpen{background:#944600;color:white;border:0}
+@media(max-width:760px){
+ #app .home-actions:has(#meetingOpen) > :is(a,#meetingOpen){width:100%;min-width:0;white-space:normal}
+}
+#meeting .map-shell{max-height:75vh}
+#meeting .admin-stage .rank-number{font-size:44px}
+#meeting .admin-stage .house{font-size:32px}
+#meeting .admin-stage{position:static}
+#meeting [hidden]{display:none}
+@media(max-width:850px){#meeting .ops{position:static}#meeting .admin-grid{grid-template-columns:1fr}}
+#meeting .admin-grid{scroll-margin-top:76px}#meeting .ops{font-size:14px}#meeting .ops button{min-height:36px}#meeting .card{min-width:0}
+@media(min-width:851px){#meeting .admin-grid{grid-template-columns:minmax(305px,32%) minmax(0,1fr)}#meeting .admin-grid>.card{padding:16px}#meeting .map-shell{max-height:68vh}#meeting .parking-diagram{--map-fit-width:min(71vh,100%)}#meeting .map-head h2{font-size:20px}#meeting .map-controls,#meeting .parking-legend{margin:5px 0}}
+
+@media(max-width: 760px){
+ .view-parking #app .community-home{margin:12px auto;min-width:0}
+ .view-parking #app .community-home :is(.home-module,.annual-lookup){padding:16px;min-width:0;border-radius:14px;min-height:0}
+ .view-parking #app #annualLookup{margin:12px 0 0;box-shadow:none}
+ .view-parking #app #annualLookup h2,.view-parking #app .home-module h3{font-size:18px;line-height:1.4;margin:0}
+ .view-parking #app #annualLookupForm{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center;margin:12px 0}
+ .view-parking #app #annualLookupForm label{grid-column:1/-1;font-size:14px}
+ .view-parking #app #annualLookupForm :is(input,button){width:100%;min-width:0;height:46px;margin:0;padding:0 8px;font-size:16px}
+ .view-parking #app #annualLookup .muted{margin:0;font-size:14px;line-height:1.6}
+ .view-parking #app .home-section-heading{font-size:18px;margin:24px 0 10px}
+ .view-parking #app .home-actions a,.view-parking #app #meetingOpen{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:16px;border-radius:10px}
+ .view-parking #app #meetingOpen{background:#fff6e6;color:#874000;border:1px solid #ce9b58;margin:0;padding:12px}
+ .view-parking #app .home-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .view-parking #app .module-entry{font-size:17px}
+ #meeting{padding:0 12px 28px}
+ #meeting .ops{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin:0 -12px 12px;padding:12px}
+ #meeting .ops b{grid-column:1/3}
+ #meeting .ops button{padding:6px;font-size:14px;min-height:44px;white-space:normal}
+ #meeting .ops [data-do=screen]{grid-column:1}
+ #meeting .ops .health{font-size:12px}
+ #meeting :is(.admin-grid,.card,.pagehead,.toolbar,.spot-input,.map-head,.map-controls,.admin-progress,.flow-action){min-width:0;max-width:100%;flex-wrap:wrap}
+ #meeting .card{padding:14px}
+ #meeting .admin-grid{scroll-margin-top:8px}
+ #meeting .admin-stage .house{font-size:26px}
+ #meeting .admin-stage .rank-number{font-size:34px}
+ #meeting :is(.spot-input input,.toolbar input,button){min-width:0;max-width:100%}
+ #meeting .map-shell{overflow:auto}
+ #meeting .parking-diagram{--map-fit-width:530px}
+ #meeting table{width:100%;min-width:0}
+ #meeting td{white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:540px){
+ .view-parking #app #annualLookupForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .view-parking #app #annualLookupForm input{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .view-parking #app #archivePlan summary{font-size:17px}
+ #meeting .admin-progress li b{display:block;text-wrap:balance;line-height:1.45}
+ #meeting .admin-progress li small{font-size:11px}
+ #meeting .admin-progress .flow-action button,#meeting .spot-input button{width:100%;min-height:44px}
+ #meeting .admin-stage .toolbar button{min-height:44px}
+ #meeting .admin-grid{scroll-margin-top:6px}
+}
+
+#meeting .mobilePanel{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#fff5e6;border:1px solid #efd8ac;border-radius:12px;margin:12px auto;color:#703309}
+#meeting .mobilePanel b{letter-spacing:.18em;font-size:22px}
+#meeting .mobilePanel a{color:#145e56}
+#meeting .mobileState{padding:5px 10px;border-radius:20px;background:#eee;color:#425353;font-weight:600}
+#meeting .mobileState[data-tone=live]{background:#dcf5e9;color:#075940}
+#meeting .mobileState[data-tone=warn]{background:#ffe1b5;color:#853600}
+#meeting .mobilePanel small{flex-basis:100%;line-height:1.5}
+#meeting .mobilePanel a{font-weight:600;text-underline-offset:4px}
+#meeting .mobilePanel [data-mobile=close]{color:#fff;background:#973828}
+
+#meeting .backupPanel{max-width:32rem;margin:12vh auto;padding:1.5rem;background:white;border-radius:16px;line-height:1.7}#meeting .backupPanel button{min-height:44px;margin:4px}#meeting .ops{flex-wrap:wrap}
+
+/* Keep number labels and hit testing inside the 18 x 18 plan markers. */
+#meeting .parking-diagram{container-type:inline-size}
+#meeting .parking-diagram .parking-tile.on-diagram{
+ overflow:hidden;box-sizing:border-box;min-width:0;min-height:0;padding:0;
+ display:grid;place-items:center;grid-template-columns:100%;grid-template-rows:100%;
+ transform:none;outline-offset:-1px
+}
+#meeting .parking-diagram .parking-tile.on-diagram b{
+ font:700 1.22cqw/1 Arial,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;
+ pointer-events:none;white-space:nowrap
+}
+#meeting .parking-diagram .parking-tile.on-diagram.oldBay{outline:1px solid #7742bd}
+#meeting .parking-diagram .parking-tile.on-diagram:focus-visible{outline:2px solid #075985;outline-offset:-2px}

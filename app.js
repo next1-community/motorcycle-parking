@@ -4,7 +4,7 @@ import {peopleShell,mountPeople} from './people.mjs?v=1.2.0';
 import {openRosterExport} from './roster-export.mjs?v=20261203-export1';
 import {beginLoginProgress} from './login-progress.mjs?v=1.2.0';
 import {tenancyShell,mountTenancy} from './parking-changes.mjs?v=20261201-review3';
-import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.2.0';
+import {APP_VERSION,releaseShell,mountReleaseHistory,mountReleaseEntry} from './release-history.mjs?v=1.3.0';
 import {renderApplication,mountApplication,mountReview} from './application-review.mjs?v=20261201-review3';
 import {renderTerms} from './registration-terms.mjs?v=20261124';
 import {fetchPrivateAsset,validatePlan} from './private-assets.mjs?v=20261203-export1';
@@ -70,13 +70,13 @@ async function logoutSession(expired=false){
    // Finish a token refresh before revocation so it cannot recreate the session.
    if(refreshPromise)await refreshPromise;
    await revokeSession(config,session);
-   clearPrivatePlan();channel.postMessage({type:'clear-private-plan'});clearHistory();session=null;state=null;roleSession=null;roleLabel='';
+   clearPrivatePlan();channel.postMessage({type:'clear-private-plan'});clearHistory();document.querySelector('#meeting')?.close();session=null;state=null;roleSession=null;roleLabel='';
    sessionStorage.removeItem(authKey);sessionStorage.removeItem(idleKey);
    logoutPromise=null;await load();
    if(expired)toast('已閒置 15 分鐘，已登出，請重新登入。');
   }catch(error){
    if(expired){
-    clearPrivatePlan();channel.postMessage({type:'clear-private-plan'});clearHistory();session=null;state=null;sessionStorage.removeItem(authKey);sessionStorage.removeItem(idleKey);draw();
+    clearPrivatePlan();channel.postMessage({type:'clear-private-plan'});clearHistory();document.querySelector('#meeting')?.close();session=null;state=null;sessionStorage.removeItem(authKey);sessionStorage.removeItem(idleKey);draw();
     toast('已鎖定本機畫面，但伺服器登出未完成。請恢復網路後重新登入並登出。');
    }else{if(session)sessionStorage.setItem(authKey,JSON.stringify(session));toast(error.message||'尚未完成安全登出，請重試。');}
   }finally{logoutPromise=null;}
@@ -171,10 +171,10 @@ async function load(render=true){if(preparation&&((!session&&route()!=='register
 function pageLink(page){return location.pathname+'?v='+encodeURIComponent(new URL(import.meta.url).searchParams.get('v')||'latest')+'#/'+page;}
 function syncAdminRoute(){if(route()==='lookup')history.replaceState(null,'',location.pathname+location.search+'#/admin');adminSection=route()==='admin'&&new URLSearchParams(location.hash.split('?')[1]||'').get('view')==='history'?'history':'current';}
 function header(loginPage=false){if (session && ['home','parking','admin'].includes(route())) {
-    const accountBar = '<header class="home-account-bar"><strong>勝輝 NEXT1 社區</strong><nav aria-label="帳號操作"><button id="logout">登出</button></nav></header>';
+    const accountBar = '<header class="home-account-bar"><strong>NEXT1 社區</strong><nav aria-label="帳號操作"><button id="logout">登出</button></nav></header>';
     return route()==='admin' ? accountBar + `<div class="admin-section-links"><nav aria-label="管理功能"><a href="#/home">管理首頁</a><a href="#/parking">機車位管理</a><a href="#/admin" class="${route()==='admin'&&adminSection==='current'?'active':''}">本年度抽籤作業</a><a href="#/admin?view=history" class="${route()==='admin'&&adminSection==='history'?'active':''}">歷年中籤紀錄</a><a href="${pageLink('register')}" target="_blank" rel="noopener">住戶登記申請 ↗</a><a href="${pageLink('display')}" id="publicNavLink" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></nav></div>` : accountBar;
   }
-  const resident=route()==='register';return `<header><a class="brand" href="${resident?'#/register':'#/home'}"><img src="logo.jpg" alt="NEXT1 社區標誌"><span><b>勝輝 NEXT1 社區</b><small>${loginPage||route()==='home'?'社區物業管理中心':'MOTORCYCLE PARKING · 2027'}</small></span></a> ${loginPage||resident||['home','parking'].includes(route())?'':`<nav aria-label="管理功能"><a href="#/home">管理首頁</a><a href="#/parking">機車位管理</a><a href="#/admin" class="${route()==='admin'&&adminSection==='current'?'active':''}">本年度抽籤作業</a><a href="#/admin?view=history" class="${route()==='admin'&&adminSection==='history'?'active':''}">歷年中籤紀錄</a><a href="${pageLink('register')}" target="_blank" rel="noopener">住戶登記申請 ↗</a><a href="${pageLink('display')}" id="publicNavLink" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></nav>`}</header>${resident||testing||preparation?'':`<div class="testbar ${healthy?'':'offline'}"><span><b>2027 年度</b>　機車位登記與公開選位</span><span><i class="dot"></i>${mode==='demo'?'現場演練模式':healthy?'系統連線正常':'系統連線中'}　${route()==='admin'?`<button id="switchMode">${mode==='demo'?'返回年度作業':'進入演練模式'}</button>`:''}</span></div>`}`;}
+  const resident=route()==='register';return `<header><a class="brand" href="${resident?'#/register':'#/home'}"><img src="logo.jpg" alt="NEXT1 社區標誌"><span><b>NEXT1 社區</b><small>${loginPage||route()==='home'?'社區物業管理中心':'MOTORCYCLE PARKING · 2027'}</small></span></a> ${loginPage||resident||['home','parking'].includes(route())?'':`<nav aria-label="管理功能"><a href="#/home">管理首頁</a><a href="#/parking">機車位管理</a><a href="#/admin" class="${route()==='admin'&&adminSection==='current'?'active':''}">本年度抽籤作業</a><a href="#/admin?view=history" class="${route()==='admin'&&adminSection==='history'?'active':''}">歷年中籤紀錄</a><a href="${pageLink('register')}" target="_blank" rel="noopener">住戶登記申請 ↗</a><a href="${pageLink('display')}" id="publicNavLink" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></nav>`}</header>${resident||testing||preparation?'':`<div class="testbar ${healthy?'':'offline'}"><span><b>2027 年度</b>　機車位登記與公開選位</span><span><i class="dot"></i>${mode==='demo'?'現場演練模式':healthy?'系統連線正常':'系統連線中'}　${route()==='admin'?`<button id="switchMode">${mode==='demo'?'返回年度作業':'進入演練模式'}</button>`:''}</span></div>`}`;}
 
 function footer(){
   return `<footer class="community-signature"><div><img src="logo.jpg" width="28" height="28" alt=""><span>© ${new Date().getFullYear()} 勝輝 NEXT1 公寓大廈管理委員會</span><span class="site-version">v${APP_VERSION}</span></div></footer>`;
@@ -302,11 +302,11 @@ function homeView(){
   <a class="module-nav" href="#/home">← 管理首頁</a><div class="community-cover"><h1>機車位管理</h1></div>
   <details class="home-module" id="archivePlan"><summary style="cursor:pointer;font-weight:700;font-size:1.25rem">車位平面圖 · 2026 年度</summary><div class="archive-plan-body"></div></details>
   ${annualLookup().replace("戶別登記與選位查詢","依戶別查詢車位編號")}<h2 class="home-section-heading">年度抽籤作業</h2><section class="home-module"><h3>2027 年度機車位抽籤</h3>
-  <p>${status}${!preparation&&state.event.phase==='selecting'?' · 目前第 '+Number(state.event.current_rank)+' 順位':''}</p><div class="home-actions"><a href="#/admin">${action} →</a></div></section>
+  <p>${status}${!preparation&&state.event.phase==='selecting'?' · 目前第 '+Number(state.event.current_rank)+' 順位':''}</p><div class="home-actions"><button type="button" id="openMeeting">大會抽籤與選位</button></div></section>
   <section id="tenancyEntry"></section><h2 class="home-section-heading">查詢與現場作業</h2><div class="home-grid">
   <a class="home-module module-entry" href="#/admin?view=history">歷年中籤紀錄 →</a>
   <div class="registration-tools"><a class="home-module module-entry" href="${pageLink('register')}" target="_blank" rel="noopener">住戶登記申請 ↗</a><button type="button" id="registrationQr" aria-label="顯示登記 QR Code" title="顯示登記 QR Code" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h9v9H2zM4 4v5h5V4zM13 2h9v9h-9zM15 4v5h5V4zM2 13h9v9H2zM4 15v5h5v-5z"/><path d="M5 5h3v3H5zm11 0h3v3h-3zM5 16h3v3H5zm8-3h4v2h-2v3h-2zm6 0h3v4h-3zm-2 4h2v3h3v2h-5zm-4 3h2v2h-2z"/></svg></button></div>
-  <a class="home-module module-entry" href="${pageLink('display')}" target="_blank" rel="noopener">開啟會議投放畫面 ↗</a></div>`:`
+  </div>`:`
   <div class="community-cover"><h1>NEXT1 社區管理平台</h1><p>社區物業管理中心</p></div>
   <details class="mobile-agenda"><summary>社區行事曆</summary><p>功能準備中</p></details><div class="portal-layout"><div><section id="finance-entry"></section>
   ${managesCommunity(homeRole)?`  <h2 class="home-section-heading">車位與設備管理</h2><div class="home-grid">
@@ -320,7 +320,7 @@ function displayView(){
  if (cards) return cards;
  const e=state.event,l=current(),used=state.lots.filter(l=>l.spot).length;let recent=state.lots.filter(l=>l.spot).at(-1);return `<div class="display-head"><div><div class="eyebrow">LIVE LOTTERY & PARKING SELECTION</div><h1>${e.phase==='selecting'?'依序選位':e.phase==='drawn'?'抽籤順位已公布':e.phase==='completed'?'本年度機車位選位結果':'2027 年度機車位公開抽籤'}</h1></div><div><span class="pill">${phaseName[e.phase]}</span> <button class="small" id="fullscreen">全螢幕</button></div></div>${renderPublicFlow(e.phase).replace('確認分配結果','確認選位結果').replace('本次選位已完成，請核對戶別及分配車位。','')}${e.phase==='selecting'?`<div class="display-layout"><aside class="display-rank"><div class="rank-label">現在輪到 · 第幾順位</div><div class="rank-number">${String(e.current_rank).padStart(2,'0')}</div><div class="house">${esc(l?.household||'—')}</div>${e.pending_spot?`<div class="pending"><small>待確認${e.pending_mode==='delegated'?' · 未到代排':''}</small><b>${l?.spot ? l.spot+' 號改為 '+e.pending_spot+' 號' : '選擇 '+e.pending_spot+' 號車位'}</b></div>`:editingRank===e.current_rank && l?.spot ? `<div class="pending"><b>正在更改車位</b><small>原 ${l.spot} 號車位仍保留</small></div>`:`<p style="margin-top:20px">${l?.status==='waiting'?'請口述欲選車位號碼':l?.spot?'✓ '+l.spot+' 號車位已選定':'本名額已放棄'}</p>`}<h3 style="margin-top:30px;color:#c2d6bf">接下來請準備</h3>${nextList(false, 8)}</aside><section class="card"><dl class="parking-counts"><div><dt>可選車位</dt><dd><strong>${59-used}</strong> 格</dd></div><div><dt>已選車位</dt><dd><strong>${used}</strong> 格</dd></div></dl>${mapHTML(false)}</section></div><div class="display-footer">${recent?`已完成：第 ${recent.rank} 順位　${esc(recent.household)} → ${recent.spot} 號車位`:'請依叫號口述車位，並核對畫面後確認。'}<span style="float:right">請接下來三位住戶預先準備</span></div>`:e.phase==='drawn'||e.phase==='completed'?`<div class="draw-board">${e.phase==='drawn'?'<p class="selection-cue"><strong>等候時</strong>，可先在螢幕上看好 1～2 個想選的車位，並留意車位是否仍可選。<br><strong>輪到您的戶別時</strong>，請從螢幕上仍可選的車位中選一格，說出車位號碼即可。</p>':'<p class="selection-cue">請核對您的戶別、車位號碼或備取順位。</p>'}${table('lots')}</div>`:renderRegistrationBoard(state)}`;}
 let pageGeneration=0,pageLoadingTimer,pageLoadingStarted=null;
-const arrivalMarkup="<section class=\"arrival-content\" role=\"status\" aria-live=\"polite\"><div class=\"arrival-art\" aria-hidden=\"true\"><div class=\"arrival-building\"></div><div class=\"arrival-light\"></div></div><div class=\"arrival-copy\"><span class=\"arrival-eyebrow\">WELCOME TO NEXT1</span><h2>讓社區日常，更從容。</h2><p>NEXT1 社區管理平台</p><div class=\"arrival-progress\" aria-hidden=\"true\"><i></i></div><small>正在準備頁面內容，請稍候</small></div></section><span class=\"arrival-signature\" aria-hidden=\"true\">勝輝 NEXT1</span>";
+const arrivalMarkup="<section class=\"arrival-content\" role=\"status\" aria-live=\"polite\"><div class=\"arrival-art\" aria-hidden=\"true\"><div class=\"arrival-building\"></div><div class=\"arrival-light\"></div></div><div class=\"arrival-copy\"><span class=\"arrival-eyebrow\">WELCOME TO NEXT1</span><h2>讓社區日常，更從容。</h2><p>NEXT1 社區管理平台</p><div class=\"arrival-progress\" aria-hidden=\"true\"><i></i></div><small>正在準備頁面內容，請稍候</small></div></section><span class=\"arrival-signature\" aria-hidden=\"true\">NEXT1 社區</span>";
 function beginPageLoading(){
  const ticket=++pageGeneration;
  if(route()==='display')return ticket;
@@ -679,3 +679,15 @@ window.addEventListener('resize',fitParkingMap);window.addEventListener('storage
 
 setInterval(()=>{if(route()==='display'&&privatePlan&&Date.now()-privatePlanSeen>10000){clearPrivatePlan();draw();}},3000);
 
+
+document.addEventListener('click',async ev=>{
+ if(!ev.target.closest('#openMeeting')||document.querySelector('#meeting')||!session)return
+ try{
+ const {openMeeting}=await import('./meeting.mjs')
+ if(!session||document.querySelector('#meeting'))return
+ const actor=session.user.id
+ const call=async(name,body)=>{await ensureSession();if(session?.user?.id!==actor)throw Error('請重新登入');return api('/rest/v1/rpc/next1_'+name,body,true)}
+ openMeeting(()=>session?rpc('my_role',{},true):null,loadPrivatePlan,
+  body=>call('meeting',body),({cmd,owner_key,mode,generation})=>call('lottery_admin',{cmd,owner_key,mode,generation}))
+ }catch{toast('無法載入大會操作台')}
+})

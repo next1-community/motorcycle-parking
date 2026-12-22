@@ -5,7 +5,7 @@ document.head.append(stylesheet);
 
 export function loginView() {
   return `<div class="access-screen"><div class="layout">
-    <div class="art"><strong>NEXT1<span>勝輝社區</span></strong>
+    <div class="art"><strong>NEXT1<span>社區</span></strong>
       <div><h1>社區管理系統</h1><small>勝輝 NEXT1 公寓大廈管理委員會</small></div>
     </div>
     <div class="panel"><div class="fields">

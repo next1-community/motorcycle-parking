@@ -190,3 +190,6 @@ body{font-family:Arial,"Microsoft JhengHei","PingFang TC",sans-serif}button,inpu
 #applicationForm .application-actions button:focus-visible{outline:3px solid #2378cf;outline-offset:3px}
 #applicationForm .application-actions button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:550px){#applicationForm .application-actions{grid-template-columns:1fr;gap:12px;margin-top:20px}}
+
+#applicationConsent{width:24px;height:24px;min-width:24px;vertical-align:middle}
+.people-page>a[href="#/home"]{display:inline-flex;align-items:center;min-height:44px}
