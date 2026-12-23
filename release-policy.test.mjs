@@ -49,3 +49,10 @@ test('role-specific home panels',()=>{
  }
  assert.match(renderer('#/home?view=lookup',false),/loginForm/);
 });
+
+test('annual parking keeps registration management separate from the meeting',()=>{
+ const html=renderer('#/parking');
+ assert.match(html,/<a href="#\/admin">登記名單與申請管理<\/a>/);
+ assert.match(html,/id="openMeeting">大會抽籤與選位/);
+ assert.match(html,/href="#\/admin\?view=history"/);
+});
