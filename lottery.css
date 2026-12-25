@@ -32,3 +32,10 @@ dialog[open]{display:flex;flex-direction:column;width:min(94vw,440px);max-height
 .rankLine em{font:600 12px sans-serif;padding:3px 5px;background:#ffe199;color:#6a4009;border-radius:5px}
 .rankFoot{text-align:center;color:#775f4f;padding:10px;font-size:13px;background:#fcf6ec}
 .rankLine span.reserve,.result .reserve{display:inline-block;padding:3px 8px;border-radius:8px;font-size:13px;font-weight:700;background:#fce6ce;color:#85390c;white-space:nowrap}
+
+.syncHint{font:700 14px/1.45 sans-serif;color:#75420b;background:#ffedbd;border-radius:9px;padding:7px 4px;text-align:center}
+
+.live.syncing>.syncHint+.row{display:none}
+.syncPending .rankNav .now{background:#785225}
+.syncPending .result .warm{color:#774810;background:#fff2d8}
+.syncPending .rankFoot{background:#ffedbd;color:#75420b;font-weight:700}

@@ -50,6 +50,7 @@ function list(){
   return '<div class="rankLine '+(current?'called':own?'mine':'')+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+x+(own?' <em>我</em>':'')+'</span><span>'+(reserve(i+1)||(current?'<strong>叫號中</strong>':full()?'已叫號':done?'已結束':!live?'待開始':i+1<rank?'已叫號':'等待中'))+'</span></div>'
  }).join('')+'</div><div class="rankFoot">請以現場叫號為準</div>'
  if(!d.open)d.showModal()
+ notice()
  const box=d.querySelector('.rankScroll')
  const jump=n=>{box.scrollTop=box.children[0].offsetHeight*Math.max(0,n-3)}
  for(const b of d.querySelectorAll('[data-jump]'))b.onclick=()=>jump(+b.dataset.jump)
@@ -65,10 +66,52 @@ function list(){
 function render(){
  $('article').innerHTML='<header class="'+([4,5].includes(stage)?'short':'')+'"><div class="brand"><div><strong>NEXT1</strong>　社區</div><em>迎 春 納 福</em></div><div class="hero"><div class="label">'+(stage?'2027 年度':'年度服務')+'</div><h1>機車位抽籤'+([4,5].includes(stage)?'':'<br>')+'順位查詢</h1>'+(stage?'<time>01 月 09 日　星期六</time>':'')+ram+'</div></header><main>'+content()+'</main><footer>NEXT1 社區管理中心　｜　現場順位查詢</footer>'
  if(stage===1){let el=$('.pin input');el.oninput=()=>{el.value=el.value.replace(/\D/g,'');$('.error').textContent='';document.querySelectorAll('.pin b').forEach((b,i)=>{b.textContent=el.value[i]||'';b.classList.toggle('active',i===el.value.length)})};el.onfocus=el.oninput;$('#verify').onsubmit=e=>{e.preventDefault();refresh(el.value)}}
- if($('#results')){if(home)results();$('.search').onsubmit=e=>{e.preventDefault();home=$('.search input').value.trim().toUpperCase().replace(/[^0-9F-]/g,'');$('.search input').value=home;results()}}
+ if($('#results')){if(home)results();$('.search').onsubmit=e=>{e.preventDefault();home=$('.search input').value.trim().toUpperCase().replace(/[^0-9F-]/g,'');$('.search input').value=home;results();notice()}}
+}
+let misses=0
+function notice(){
+ const delayed=misses>1
+ for(const el of document.querySelectorAll('.live')){
+  let tag=el.querySelector('.syncHint')
+  if(!misses){tag?.remove();el.classList.remove('syncing');continue}
+  if(!tag){
+   tag=document.createElement('div')
+   tag.className='syncHint'
+   tag.setAttribute('role','status')
+   el.prepend(tag)
+  }
+  el.classList.add('syncing')
+  tag.textContent=delayed?'連線異常，請以現場叫號為準':'順位更新中，暫示上次順位'
+ }
+ const big=$('.live .big')
+ if(big)big.previousSibling.nodeValue=misses?'上次第 ':'目前第 '
+ const foot=$('dialog .rankFoot')
+ if(foot){
+  foot.setAttribute('role','status')
+  foot.textContent=misses?(delayed?'連線異常，請以現場叫號為準':'順位更新中，暫示上次順位'):'請以現場叫號為準'
+ }
+ for(const el of document.querySelectorAll('.now,.called strong,.result .warm')){
+  if(misses){
+   if(!el.dataset.original)el.dataset.original=el.textContent
+   el.textContent=el.classList.contains('now')?'上次叫號　'+rank:'更新中'
+  }else if(el.dataset.original){
+   el.textContent=el.dataset.original
+   delete el.dataset.original
+  }
+ }
+ document.body.classList.toggle('syncPending',!!misses)
+}
+function hold(){
+ if(!pass||stage!==5||!data.length)return false
+ if(++misses>=3)return false
+ notice()
+ return true
 }
 let timer,version=0,last=''
+let stalled=false
 function clear(){
+ stalled=false
+ misses=0;notice();rank=0;free=59;done=false
  $('dialog').close();$('dialog').replaceChildren()
  home='';data=[];last=''
 }
@@ -80,14 +123,23 @@ async function refresh(code=null){
   const r=await fetch(config.url+'/rest/v1/rpc/next1_lottery_read',{
    method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},
    body:JSON.stringify({pass,code}),cache:'no-store',signal:AbortSignal.timeout(8000)})
+  if([401,403].includes(r.status)){clear();pass=null;stage=1;render();return}
   if(!r.ok)throw Error()
   const v=await r.json()
   if(id!==version)return
   const next={closed:0,verify:1,wrong:1,limited:1,waiting:2,drawing:3,drawn:4,selecting:5,completed:4}[v.state]
   if(next===undefined)throw Error()
   if(next>=4&&(!v.pass||!Array.isArray(v.homes)||!v.homes.length||!Number.isInteger(v.rank)||v.rank<0||v.rank>v.homes.length||!Number.isInteger(v.free)||v.free<0||v.free>59))throw Error()
+  if(next===2&&pass&&v.pass===pass&&stage===5&&(data.length||stalled)){
+   if(hold())return
+   clear();stalled=true
+   $('article').innerHTML=card(clock+'<h2>進度更新中</h2><p>請以現場叫號為準。</p>')
+   return
+  }
+  if(next<2||!v.pass||pass&&v.pass!==pass&&stage>=4)clear()
+  stalled=false;misses=0;notice()
   pass=v.pass||null
-  if(!pass&&stage>=2)clear()
+
   const stamp=JSON.stringify([next,v.rank,v.free,v.state==='completed',v.homes])
   if(stamp!==last){
    const input=$('.search input'),keep=input&&document.activeElement===input
@@ -108,7 +160,8 @@ async function refresh(code=null){
   }
  }catch{
   if(id!==version)return
-  clear()
+  if(hold())return
+  clear();stalled=stage===5
   $('article').innerHTML=card(clock+'<h2>連線中斷，正在重新連線</h2><p>請先留意投影叫號。</p>')
  }finally{
   if(id===version)timer=setTimeout(()=>refresh(),stage===3?1800:4500)
